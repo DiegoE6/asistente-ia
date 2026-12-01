@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Bases subidas por el usuario
+data/
+
+# Editor / sistema
+.DS_Store
+Thumbs.db

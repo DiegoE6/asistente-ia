@@ -83,6 +83,8 @@ app/
                    aprobación, revisión de salida y checkpointer
   prompts/         system prompts versionados (nombre_v1.md)
   routers/         endpoints, un archivo por tema
+web/               interfaz en Next.js (App Router, TypeScript, Tailwind): chat, órdenes,
+                   manuales y fuentes; habla con la API por rewrites /api/*
 migrations/        SQL numerado (001_inicial.sql, ...)
 scripts/           generadores de datos de ejemplo y evaluaciones (uv run python -m scripts.<nombre>)
 evals/             preguntas de evaluación (jsonl)
@@ -101,11 +103,13 @@ uv run pytest                    # pruebas (sin modelos, sin Claude, sin Postgre
 uv run pytest -m integration     # pruebas contra el Postgres real
 uv run ruff check . && uv run ruff format .
 docker compose up --build        # todo en Docker
+cd web && npm run dev            # interfaz en http://localhost:3000 (API en :8000)
+cd web && npm run lint && npm run typecheck && npm test && npm run build
+docker compose --profile web up --build   # API + interfaz en Docker
 ```
 
 ## Estado actual
 
-Fase 5 terminada (multi-agente con LangGraph: `POST /v2/agente` con router, sub-agentes del
-manual y del historial en paralelo, síntesis con cita, órdenes con aprobación humana por
-`interrupt` + checkpointer en Postgres y revisión de salida; `/v1/agente` sigue igual, ver
-`docs/fase-5-multi-agente.md`). Siguiente: fase 6 (evals).
+Fase 6 terminada (interfaz en `web/` con Next.js y estilo HMI: chat v1/v2 en streaming con
+recorrido, citas, SQL y aprobación de órdenes; bandeja de órdenes, manuales y fuentes; ver
+`docs/fase-6-frontend.md`). Siguiente: fase 7 (evals).

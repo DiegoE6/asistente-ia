@@ -1,6 +1,6 @@
 # asistente-ia
 
-> 🚧 En construcción — fase 5 de 13. Plan completo en [docs/00-plan-general.md](docs/00-plan-general.md).
+> 🚧 En construcción — fase 6 de 13. Plan completo en [docs/00-plan-general.md](docs/00-plan-general.md).
 
 **Copiloto de mantenimiento industrial con IA.** Un técnico pregunta *"la extrusora EX-03 marca
 la alarma E-214, ¿qué reviso?"* y el asistente responde citando el manual del equipo y la
@@ -34,3 +34,18 @@ Pruebas:
 ```bash
 uv run pytest
 ```
+
+### Interfaz web
+
+Requisito: Node.js 22. Con la API corriendo en el puerto 8000:
+
+```bash
+cd web
+npm install
+npm run dev            # http://localhost:3000
+```
+
+O todo en Docker: `docker compose --profile web up --build`. Detalles en
+[docs/fase-6-frontend.md](docs/fase-6-frontend.md).
+
+![Chat con el recorrido del agente](docs/img/fase6-chat-recorrido.webp)

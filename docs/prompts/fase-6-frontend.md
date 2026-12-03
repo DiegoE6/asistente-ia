@@ -23,6 +23,41 @@ funcione bien en computadora **y en celular** (el técnico está en piso de plan
 - Textos de la UI en español; formato de fechas y dinero `es-MX` (el costo de la API en USD).
 - Sin autenticación por ahora (demo local); se documenta como limitación (llega en la fase 11).
 
+## 1.1 Estilo visual: panel de control industrial (HMI)
+
+Que se vea **distinto** a un chat genérico de IA. La referencia son las pantallas HMI/SCADA de
+una planta, pero con UX moderna y cuidada:
+
+- **Oscuro por defecto** (grafito, no negro puro), con tema claro opcional según el sistema.
+- **Acentos**: ámbar para acciones y "en curso", cian para datos e información; verde, rojo y
+  amarillo **solo** para estados (OK, falla, advertencia), como en una HMI real.
+- **Tipografía**: una sans técnica para la interfaz y una **monoespaciada** para códigos
+  (EX-03, E-214), SQL, cifras y el recorrido del agente (`tabular-nums`).
+- **Detalles de panel**: indicadores tipo LED para el estado, etiquetas de línea/área, retícula
+  sutil de fondo, el recorrido del agente con estética de consola (`> consultando historial…`).
+- Usa la skill `frontend-design` además de las de Emil Kowalski para definir la dirección visual,
+  y evita el aspecto de plantilla (nada de gradientes morados ni tarjetas genéricas).
+- Buena UX ante todo: jerarquía clara, legible en celular a pie de máquina, contraste AA.
+
+## 1.2 Imágenes reales (no dibujadas en código)
+
+La app usa **fotografías reales** de equipo industrial, **no** ilustraciones hechas con SVG, CSS o
+canvas:
+
+- **Fuentes con licencia libre para uso comercial** (por ejemplo Unsplash o Pexels). Descárgalas a
+  `web/public/img/` (optimizadas, WebP, tamaño razonable) y registra cada una en
+  `web/public/img/CREDITOS.md` con autor, liga original y licencia.
+- **Sin marcas ni logotipos visibles** (los equipos de ejemplo son de una marca ficticia), sin
+  personas identificables y sin texto que contradiga los datos de la planta.
+- **Dónde se usan**: una foto por tipo de equipo (extrusora, inyectora, compresor, chiller,
+  banda), en la pantalla de inicio del chat (estado vacío con preguntas de ejemplo), en las
+  tarjetas de equipo y de orden, y como portada de cada manual.
+- **Tratamiento**: duotono cian/grafito con CSS (filtros o `mix-blend-mode`) sobre la foto real,
+  para que todas se vean de la misma familia. Siempre con `next/image`, `alt` descriptivo en
+  español y tamaño reservado (sin saltos de layout).
+- En el plan, **lista las fotos que propones** (qué muestra cada una, liga y licencia) para
+  revisarlas antes de usarlas.
+
 ## 2. Pantallas
 
 1. **Chat con el agente** (pantalla principal)

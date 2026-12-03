@@ -7,6 +7,9 @@ su conclusión, las consultas SQL con sus resultados, los fragmentos de manual y
 (todo el texto que regresaron las herramientas) para la revisión de salida.
 """
 
+import sqlite3
+from contextlib import closing
+from pathlib import Path
 from typing import Any
 
 from langgraph.runtime import Runtime
@@ -21,6 +24,7 @@ from app.llm.prompts import (
     ORDERS_AGENT_PROMPT,
     load_prompt,
 )
+from app.sources.readonly import open_readonly
 
 MANUAL_TOOLS: list[Tool] = [manual.TOOL]
 HISTORY_TOOLS: list[Tool] = [history.DESCRIBE_TOOL, history.QUERY_TOOL]
@@ -78,6 +82,22 @@ def _run(
     return drain(loop, emitter(agent)), turn_state
 
 
+def equipment_model(path: Path, code: str) -> str | None:
+    """El modelo del equipo según la base activa (solo lectura), o None si no se puede saber.
+
+    Con el modelo, el agente del manual filtra la búsqueda a SU manual en vez de buscar en
+    todos. Si la base no tiene tabla `equipos` (bases subidas), simplemente no hay pista.
+    """
+    try:
+        with closing(open_readonly(path)) as conn:
+            row = conn.execute(
+                "select modelo from equipos where upper(codigo) = upper(?) limit 1", (code,)
+            ).fetchone()
+    except sqlite3.Error:
+        return None
+    return str(row[0]) if row and row[0] else None
+
+
 def _usage(node: str, deps: GraphDeps, result: LoopResult) -> dict[str, Any]:
     return {"nodo": node, "iteraciones": result.iterations, **result.total(deps.model).model_dump()}
 
@@ -132,7 +152,11 @@ def agente_manual(state: GraphState, runtime: Runtime[GraphDeps]) -> dict[str, A
     deps = runtime.context
     if deps.budget.exhausted():
         return _skipped("manual")
-    hint = f"\nEquipo mencionado: {state['equipo_codigo']}" if state.get("equipo_codigo") else ""
+    hint = ""
+    if code := state.get("equipo_codigo"):
+        hint = f"\nEquipo mencionado: {code}"
+        if model := equipment_model(deps.source_path, code):
+            hint += f" (modelo {model}: úsalo como equipo_modelo en buscar_manual)"
     result, turn_state = _run(
         deps,
         state,

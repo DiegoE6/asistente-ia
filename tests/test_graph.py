@@ -1,7 +1,9 @@
 """El grafo de /v2/agente con un Claude de guion por agente: ruteo, paralelo, mínimo
 privilegio, interrupt y reanudar, presupuesto, revisión de salida y memoria."""
 
+import sqlite3
 import time
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
@@ -98,6 +100,11 @@ def test_solo_manual_con_cita(graph_client, graph_llm, hx90):
     ]
     assert graph_llm.calls("historial") == []
     assert tool_names(graph_llm.calls("manual")[0]) == ["buscar_manual"]
+    # El código le pasa el modelo del equipo (EX-03 es HX-90) leído de la base activa.
+    assert "modelo HX-90" in graph_llm.calls("manual")[0]["messages"][0]["content"][1]["text"]
+    # A la síntesis van los fragmentos, no la nota en prosa del sub-agente (así cita).
+    synthesis_text = graph_llm.calls("sintesis")[0]["messages"][0]["content"][-1]["text"]
+    assert "El manual dice revisar" not in synthesis_text
     assert last(events, "herramienta")["agente"] == "manual"
     assert full_text(events).startswith("Revisa vibración y temperatura del rodamiento. [1]")
     citas = last(events, "citas")["citas"]
@@ -433,3 +440,13 @@ def test_diagrama_mermaid(graph_client):
     body = graph_client.get("/v2/agente/grafo").json()
     assert "router -.-> agente_manual" in body["mermaid"]
     assert "sintesis -.-> agente_ordenes" in body["mermaid"]
+
+
+def test_modelo_del_equipo_desde_la_base(example_plant, tmp_path):
+    from app.graph.subagents import equipment_model
+
+    assert equipment_model(Path(example_plant), "ex-03") == "HX-90"
+    assert equipment_model(Path(example_plant), "NO-EXISTE") is None
+    empty = tmp_path / "sin_equipos.sqlite"
+    sqlite3.connect(empty).close()  # base subida sin tabla equipos: no hay pista, no truena
+    assert equipment_model(empty, "EX-03") is None

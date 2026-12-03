@@ -72,7 +72,16 @@ def _findings_text(state: GraphState) -> str:
     parts = []
     for finding in state.get("hallazgos", []):
         lines = [f'<hallazgo agente="{finding["agente"]}">']
-        lines.append(finding.get("texto") or "(sin conclusión)")
+        fragments = finding.get("fragmentos", [])
+        if fragments:
+            # Del manual van solo los fragmentos (como search_result), no las notas en prosa
+            # del sub-agente: con las notas Claude parafrasea y deja de citar.
+            lines.append(
+                f"Se encontraron {len(fragments)} fragmentos de manual: son los resultados de "
+                "búsqueda de este mensaje. Cita de ahí todo lo que digas del manual."
+            )
+        else:
+            lines.append(finding.get("texto") or "(sin conclusión)")
         for sql in finding.get("sqls", []):
             lines.append(
                 f'<consulta_sql proposito="{sql["proposito"]}">\n{sql["consulta"]}\n'

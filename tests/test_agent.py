@@ -75,6 +75,8 @@ def test_ciclo_completo_con_sql(agent_client, agent_llm, store, settings, exampl
     sql = last(events, "sql")
     assert sql["filas"] == 1 and "limit 200" in sql["consulta"].lower()
     direct = sqlite3.connect(example_plant).execute(COUNT_SQL).fetchone()[0]
+    # Columnas y muestra para la tabla de la interfaz.
+    assert sql["columnas"] == ["n"] and sql["muestra"] == [[direct]] and sql["truncado"] is False
     second_call = agent_llm.messages.calls[1]["messages"]
     result = second_call[-1]["content"][0]
     assert result["type"] == "tool_result" and f"[{direct}]" in result["content"]
@@ -437,3 +439,22 @@ def test_rechazo_de_claude(agent_client, agent_llm):
     events = ask(agent_client, "x")
 
     assert last(events, "error")["codigo"] == "rechazo"
+
+
+def test_muestra_del_evento_sql_recortada():
+    from app.agent.tools.history import EVENT_SAMPLE_ROWS, sample_rows
+
+    rows = [[i, "x" * 500, b"\x00\x01", None] for i in range(50)]
+    sample = sample_rows(rows)
+    assert len(sample) == EVENT_SAMPLE_ROWS
+    assert sample[0][0] == 0 and len(sample[0][1]) < 100
+    assert sample[0][2] == "<binario de 2 bytes>" and sample[0][3] is None
+
+
+def test_respuestas_sse_sin_buffer(agent_client, agent_llm):
+    """Los proxies (Next, nginx) no deben juntar el stream: FastAPI manda estos encabezados."""
+    agent_llm.messages.script = [reply(text("Hola."))]
+    response = agent_client.post("/v1/agente", json={"mensaje": "hola"})
+    assert response.headers["content-type"].startswith("text/event-stream")
+    assert response.headers["cache-control"] == "no-cache"
+    assert response.headers["x-accel-buffering"] == "no"

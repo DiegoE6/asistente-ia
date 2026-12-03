@@ -1,7 +1,8 @@
 """Nodo `revision_salida`: guardrail en código (sin Claude) sobre la respuesta final.
 
 Nivel 1 — ¿tiene fuente? Si la respuesta da datos concretos (números o códigos como E-214) y
-no tiene ni una cita válida del manual ni una consulta SQL, se marca.
+no tiene una cita válida del manual, una consulta SQL ni una orden ya resuelta por una
+persona, se marca.
 
 Nivel 2 — ¿los números salen de algún lado? Cada número de la respuesta debe aparecer en los
 resultados de las herramientas (filas SQL, fragmentos, esquema), en la pregunta o en la orden.
@@ -74,8 +75,18 @@ def _is_trivial(token: str) -> bool:
     return bool(forms) and all(f.isdigit() and int(f) <= TRIVIAL_MAX for f in forms)
 
 
-def review(answer: str, evidence: list[str], has_citations: bool, has_sql: bool) -> dict[str, Any]:
-    """La revisión pura (sin grafo), para probarla directo."""
+def review(
+    answer: str,
+    evidence: list[str],
+    has_citations: bool,
+    has_sql: bool,
+    has_resolved_order: bool = False,
+) -> dict[str, Any]:
+    """La revisión pura (sin grafo), para probarla directo.
+
+    Una orden que una persona ya aprobó o rechazó cuenta como fuente: la respuesta solo
+    repite los datos que esa persona vio en la propuesta (falso aviso de la fase 5).
+    """
     known: set[str] = set()
     for text in evidence:
         for token in numbers_in(text):
@@ -89,7 +100,7 @@ def review(answer: str, evidence: list[str], has_citations: bool, has_sql: bool)
         checked[token] = bool(number_forms(token) & known)
 
     concrete = bool(checked) or bool(CODE_RE.search(_clean_answer(answer)))
-    has_source = has_citations or has_sql
+    has_source = has_citations or has_sql or has_resolved_order
     unverified = [token for token, ok in checked.items() if not ok]
     warnings = []
     if concrete and not has_source:
@@ -125,6 +136,7 @@ def revision_salida(state: GraphState, runtime: Runtime[GraphDeps]) -> dict[str,
         evidence,
         has_citations=bool(state.get("citas")),
         has_sql=any(f.get("sqls") for f in findings),
+        has_resolved_order=bool(state.get("orden")),
     )
     emit = emitter()
     emit("revision", result)

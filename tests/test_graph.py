@@ -253,6 +253,17 @@ def test_orden_se_pausa_y_se_aprueba(graph_client, graph_llm, store):
     assert draft.comentario == "Programar en el turno 2"
     assert last(second, "borrador")["estado"] == "confirmada"
     assert "confirmada por Ana" in full_text(second)
+    # La orden que aprobó la persona es la fuente: sin el falso aviso de la fase 5.
+    revision = last(second, "revision")
+    assert revision["con_fuente"] is True
+    assert not any("sin cita" in w for w in revision["advertencias"])
+    assert "Revisión automática" not in full_text(second)
+    assert last(first, "ruta") == {
+        "intenciones": ["historial", "orden"],
+        "equipo_codigo": "EX-03",
+        "fuera_de_tema": False,
+        "pide_orden": True,
+    }
     assert len(graph_llm.calls("ordenes")) == 2  # no se volvió a llamar al reanudar
     assert nodes_run(second) == ["aprobacion", "revision_salida"]
     uso = last(second, "uso")
@@ -274,6 +285,7 @@ def test_orden_rechazada_queda_descartada(graph_client, graph_llm, store):
     (draft,) = store.drafts.items.values()
     assert draft.estado == "descartada" and draft.resuelto_por == "Luis"
     assert "rechazó la orden" in full_text(events)
+    assert last(events, "revision")["con_fuente"] is True  # la rechazada también es fuente
 
 
 def test_reanudar_sin_pausa_409_y_sin_conversacion_404(graph_client, graph_llm):

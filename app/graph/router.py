@@ -14,7 +14,7 @@ from langgraph.runtime import Runtime
 from pydantic import BaseModel, Field, ValidationError
 
 from app.agent.tools.work_orders import asks_for_work_order
-from app.graph.deps import GraphDeps, context_block
+from app.graph.deps import GraphDeps, context_block, emitter
 from app.graph.state import GraphState
 from app.llm.costs import calculate_usage
 from app.llm.prompts import ROUTER_PROMPT, load_prompt
@@ -89,12 +89,24 @@ def router(state: GraphState, runtime: Runtime[GraphDeps]) -> dict[str, Any]:
     asked = asks_for_work_order(message)
     if "orden" in intents and not asked:
         logger.info("Router dijo 'orden' pero el mensaje no la pide; se ignora")
+    off_topic = decision.fuera_de_tema and not intents
+    asks_order = "orden" in intents and asked
+    # Para la interfaz: qué decidió el router (la consola y el chip del equipo lo muestran).
+    emitter()(
+        "ruta",
+        {
+            "intenciones": intents,
+            "equipo_codigo": decision.equipo_codigo,
+            "fuera_de_tema": off_topic,
+            "pide_orden": asks_order,
+        },
+    )
     return {
         "consulta": decision.consulta.strip() or message,
         "intenciones": intents,
         "equipo_codigo": decision.equipo_codigo,
-        "fuera_de_tema": decision.fuera_de_tema and not intents,
-        "pide_orden": "orden" in intents and asked,
+        "fuera_de_tema": off_topic,
+        "pide_orden": asks_order,
         "por_nodo": [{"nodo": "router", "iteraciones": 1, **uso.model_dump()}],
     }
 

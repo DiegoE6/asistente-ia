@@ -12,6 +12,20 @@ from app.sources.readonly import read_schema
 SAMPLE_ROWS = 2
 SAMPLE_CELL_CHARS = 80
 SCHEMA_MAX_CHARS = 8000
+EVENT_SAMPLE_ROWS = 20  # filas que ve la tabla de la interfaz en el evento `sql`
+
+
+def _cell(value: object) -> object:
+    if value is None or isinstance(value, (bool, int, float)):
+        return value
+    if isinstance(value, bytes):
+        return f"<binario de {len(value)} bytes>"
+    return _short(str(value))
+
+
+def sample_rows(rows: list[list[object]]) -> list[list[object]]:
+    """Las primeras filas para la interfaz: textos largos recortados y todo convertible a JSON."""
+    return [[_cell(v) for v in row] for row in rows[:EVENT_SAMPLE_ROWS]]
 
 
 class DescribeInput(BaseModel):
@@ -92,6 +106,9 @@ def query(params: QueryInput, context: ToolContext) -> ToolOutcome:
                     "proposito": params.proposito,
                     "filas": len(result.filas),
                     "truncado": result.truncado,
+                    # Para la tabla de la interfaz (va al navegador, no al modelo).
+                    "columnas": result.columnas,
+                    "muestra": sample_rows(result.filas),
                 },
             )
         ],

@@ -57,3 +57,9 @@ def test_datos_concretos_sin_fuente():
 def test_respuesta_sin_datos_no_avisa():
     result = review("¡Hola! ¿En qué equipo te ayudo?", [], False, False)
     assert result["datos_concretos"] is False and result["advertencias"] == []
+
+
+def test_orden_resuelta_cuenta_como_fuente():
+    answer = "Queda la orden para EX-03 por la alarma E-214, prioridad alta."
+    result = review(answer, [answer], has_citations=False, has_sql=False, has_resolved_order=True)
+    assert result["con_fuente"] is True and result["advertencias"] == []

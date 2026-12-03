@@ -184,6 +184,20 @@ class FakeDraftRepository:
         self.items[draft.id] = draft
         return draft
 
+    def create_resolved(self, *, id, estado, resuelto_por, comentario, **fields) -> DraftOrder:
+        draft_id = UUID(str(id))
+        if draft_id not in self.items:  # como "on conflict do nothing"
+            self.items[draft_id] = DraftOrder(
+                id=draft_id,
+                estado=estado,
+                creado_en=datetime.now(UTC),
+                resuelto_en=datetime.now(UTC),
+                resuelto_por=resuelto_por,
+                comentario=comentario,
+                **fields,
+            )
+        return self.items[draft_id]
+
     def get(self, draft_id: UUID) -> DraftOrder | None:
         return self.items.get(draft_id)
 

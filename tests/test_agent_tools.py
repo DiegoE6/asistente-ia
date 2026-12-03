@@ -160,3 +160,27 @@ def test_definiciones_de_herramientas():
         assert definition["input_schema"]["type"] == "object"
         assert "title" not in definition["input_schema"]
         assert len(definition["description"]) > 40
+
+
+def test_proponer_orden_no_escribe(example_plant, settings):
+    from app.agent.tools.work_orders import PROPOSE_TOOL
+
+    drafts = FakeDraftRepository()
+    context = context_for(example_plant, settings, "ábreme una OT", drafts)
+
+    outcome = PROPOSE_TOOL.execute({**DRAFT, "equipo_codigo": "ex-03"}, context)
+
+    assert outcome.is_error is False
+    assert drafts.items == {}  # nada guardado: falta la aprobación humana
+    proposal = context.state.proposal
+    assert proposal["equipo_codigo"] == "EX-03" and proposal["equipo_verificado"] is True
+    second = PROPOSE_TOOL.execute(DRAFT, context)
+    assert second.is_error is True  # una por turno
+
+
+def test_proponer_orden_sin_peticion(example_plant, settings):
+    from app.agent.tools.work_orders import PROPOSE_TOOL
+
+    context = context_for(example_plant, settings, "¿qué reviso?", FakeDraftRepository())
+    assert PROPOSE_TOOL.execute(DRAFT, context).is_error is True
+    assert context.state.proposal is None

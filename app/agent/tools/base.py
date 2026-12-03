@@ -31,6 +31,7 @@ class TurnState:
     sql_failures: int = 0
     drafts_created: int = 0
     fragments: dict[str, Fragment] = field(default_factory=dict)  # source -> fragmento
+    proposal: dict[str, Any] | None = None  # orden propuesta (fase 5), aún sin guardar
 
 
 @dataclass

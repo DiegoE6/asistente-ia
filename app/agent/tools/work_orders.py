@@ -11,6 +11,7 @@ import sqlite3
 import unicodedata
 from pathlib import Path
 from typing import Literal
+from uuid import uuid4
 
 from pydantic import BaseModel, Field
 
@@ -129,7 +130,12 @@ class DraftInput(BaseModel):
     )
 
 
-def run(params: DraftInput, context: ToolContext) -> ToolOutcome:
+UNVERIFIED_WARNING = "La base activa no tiene una tabla de equipos: no se pudo verificar el código."
+
+
+def _check(params: DraftInput, context: ToolContext) -> tuple[str, bool] | ToolOutcome:
+    """Las reglas comunes a crear y proponer: el usuario la pidió, una por turno y el equipo
+    existe (si hay dónde validarlo). Devuelve (código, verificado) o el error."""
     if not asks_for_work_order(context.user_message):
         return ToolOutcome.error(
             "No se creó la orden: el usuario no pidió crear una orden en su mensaje. Si la idea "
@@ -138,7 +144,6 @@ def run(params: DraftInput, context: ToolContext) -> ToolOutcome:
         )
     if context.state.drafts_created >= 1:
         return ToolOutcome.error("Solo se puede crear un borrador de orden por mensaje.")
-
     code = params.equipo_codigo.strip().upper()
     verified = verify_equipment(context.source_path, code)
     if verified is False:
@@ -146,11 +151,19 @@ def run(params: DraftInput, context: ToolContext) -> ToolOutcome:
             f"El equipo {code} no existe en la base activa. Revisa el código con "
             "consultar_historial."
         )
+    return code, bool(verified)
+
+
+def run(params: DraftInput, context: ToolContext) -> ToolOutcome:
+    checked = _check(params, context)
+    if isinstance(checked, ToolOutcome):
+        return checked
+    code, verified = checked
     draft = context.drafts.create(
         conversacion_id=context.conversation_id,
         fuente_id=context.source.id,
         equipo_codigo=code,
-        equipo_verificado=bool(verified),
+        equipo_verificado=verified,
         tipo=params.tipo,
         descripcion=params.descripcion,
         prioridad=params.prioridad,
@@ -158,11 +171,7 @@ def run(params: DraftInput, context: ToolContext) -> ToolOutcome:
         justificacion=params.justificacion,
     )
     context.state.drafts_created += 1
-    warnings = (
-        []
-        if verified
-        else ["La base activa no tiene una tabla de equipos: no se pudo verificar el código."]
-    )
+    warnings = [] if verified else [UNVERIFIED_WARNING]
     data = draft.model_dump(mode="json")
     return ToolOutcome(
         content=(
@@ -175,6 +184,36 @@ def run(params: DraftInput, context: ToolContext) -> ToolOutcome:
     )
 
 
+def propose(params: DraftInput, context: ToolContext) -> ToolOutcome:
+    """Fase 5: misma validación, pero NO escribe nada. La propuesta queda en el estado del
+    turno y el grafo la pasa a una persona (interrupt) antes de guardarla."""
+    checked = _check(params, context)
+    if isinstance(checked, ToolOutcome):
+        return checked
+    code, verified = checked
+    context.state.drafts_created += 1
+    context.state.proposal = {
+        "id": str(uuid4()),
+        "conversacion_id": str(context.conversation_id),
+        "fuente_id": str(context.source.id),
+        "equipo_codigo": code,
+        "equipo_verificado": verified,
+        "tipo": params.tipo,
+        "descripcion": params.descripcion,
+        "prioridad": params.prioridad,
+        "codigo_alarma": params.codigo_alarma,
+        "justificacion": params.justificacion,
+        "advertencias": [] if verified else [UNVERIFIED_WARNING],
+    }
+    return ToolOutcome(
+        content=(
+            "Propuesta lista. Queda pendiente de aprobación humana: no está guardada todavía y tú "
+            "no puedes aprobarla."
+        ),
+        summary=f"propuesta para {code}",
+    )
+
+
 TOOL = Tool(
     name="crear_borrador_orden",
     description=(
@@ -184,4 +223,15 @@ TOOL = Tool(
     ),
     input_model=DraftInput,
     run=run,
+)
+
+PROPOSE_TOOL = Tool(
+    name="proponer_orden",
+    description=(
+        "Prepara una propuesta de orden de trabajo para que una persona la apruebe o la rechace. "
+        "No guarda nada: la orden solo se registra cuando la persona responde. Úsala una vez, "
+        "solo si el usuario pidió explícitamente abrir o crear una orden."
+    ),
+    input_model=DraftInput,
+    run=propose,
 )

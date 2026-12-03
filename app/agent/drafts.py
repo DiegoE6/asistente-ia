@@ -30,6 +30,7 @@ class DraftOrder(BaseModel):
     creado_en: datetime
     resuelto_en: datetime | None
     resuelto_por: str | None
+    comentario: str | None = None  # fase 5: quien aprueba o rechaza puede explicar por qué
 
 
 class DraftRepository:
@@ -66,6 +67,50 @@ class DraftRepository:
             ),
         ).fetchone()
         return DraftOrder(**row)
+
+    def create_resolved(
+        self,
+        *,
+        id: UUID,
+        estado: Estado,
+        resuelto_por: str,
+        comentario: str | None,
+        conversacion_id: UUID | None,
+        fuente_id: UUID | None,
+        equipo_codigo: str,
+        equipo_verificado: bool,
+        tipo: str,
+        descripcion: str,
+        prioridad: str,
+        codigo_alarma: str | None,
+        justificacion: str,
+    ) -> DraftOrder:
+        """Fase 5: guarda una orden ya aprobada o rechazada por una persona (después del
+        interrupt del grafo). El id viene de la propuesta: si el nodo se repite al reanudar,
+        `on conflict do nothing` evita guardarla dos veces."""
+        self.conn.execute(
+            "insert into ordenes_borrador (id, conversacion_id, fuente_id, equipo_codigo,"
+            " equipo_verificado, tipo, descripcion, prioridad, codigo_alarma, justificacion,"
+            " estado, resuelto_en, resuelto_por, comentario)"
+            " values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, now(), %s, %s)"
+            " on conflict (id) do nothing",
+            (
+                id,
+                conversacion_id,
+                fuente_id,
+                equipo_codigo,
+                equipo_verificado,
+                tipo,
+                descripcion,
+                prioridad,
+                codigo_alarma,
+                justificacion,
+                estado,
+                resuelto_por,
+                comentario,
+            ),
+        )
+        return self.get(id)
 
     def get(self, draft_id: UUID) -> DraftOrder | None:
         row = self.conn.execute(

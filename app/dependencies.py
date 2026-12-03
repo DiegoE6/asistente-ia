@@ -9,12 +9,15 @@ from typing import Annotated
 
 import psycopg
 from fastapi import Depends
+from langgraph.checkpoint.postgres import PostgresSaver
 
 from app.agent.drafts import DraftRepository
 from app.agent.loop import AgentStore
 from app.agent.memory import ConversationRepository
 from app.config import Settings, get_settings
 from app.db import connect, get_db
+from app.graph.checkpoint import connect_checkpointer
+from app.graph.stream import GraphResources
 from app.manuals.repository import ManualRepository
 from app.rag.repository import FragmentRepository
 from app.sources.repository import SourceRepository
@@ -72,3 +75,39 @@ def get_agent_store_factory() -> Callable[[], AgentStore]:
 DraftRepoDep = Annotated[DraftRepository, Depends(get_draft_repository)]
 ConversationRepoDep = Annotated[ConversationRepository, Depends(get_conversation_repository)]
 AgentStoreFactoryDep = Annotated[Callable[[], AgentStore], Depends(get_agent_store_factory)]
+
+
+def open_graph_resources(url: str | None = None) -> GraphResources:
+    """Para /v2: repositorios en una conexión (autocommit) y el checkpointer en otra. El
+    candado es un advisory lock de Postgres por conversación: se libera al cerrar la conexión,
+    así dos peticiones no corren (ni reanudan) la misma conversación al mismo tiempo."""
+    store = open_agent_store(url)
+    checkpoint_conn = connect_checkpointer(url or get_settings().database_url)
+    store_conn = store.conversations.conn
+
+    def try_lock(conversation_id) -> bool:
+        row = store_conn.execute(
+            "select pg_try_advisory_lock(hashtextextended(%s, 0)) as ok", (str(conversation_id),)
+        ).fetchone()
+        return bool(row["ok"])
+
+    def close() -> None:
+        store.close()
+        checkpoint_conn.close()
+
+    return GraphResources(
+        store=store,
+        checkpointer=PostgresSaver(checkpoint_conn),
+        try_lock=try_lock,
+        close=close,
+    )
+
+
+def get_graph_resources_factory() -> Callable[[], GraphResources]:
+    """Se reemplaza en las pruebas por repositorios en memoria y un checkpointer en memoria."""
+    return open_graph_resources
+
+
+GraphResourcesFactoryDep = Annotated[
+    Callable[[], GraphResources], Depends(get_graph_resources_factory)
+]

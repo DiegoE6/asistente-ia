@@ -7,6 +7,7 @@ from uuid import uuid4
 import pymupdf
 import pytest
 from fastapi.testclient import TestClient
+from langgraph.checkpoint.memory import InMemorySaver
 
 from app.config import Settings, get_settings
 from app.dependencies import (
@@ -14,15 +15,18 @@ from app.dependencies import (
     get_conversation_repository,
     get_draft_repository,
     get_fragment_repository,
+    get_graph_resources_factory,
     get_manual_repository,
     get_source_repository,
 )
 from app.examples import EXAMPLE_PLANT
+from app.graph.stream import GraphResources
 from app.llm.client import get_llm_client
 from app.main import app
 from app.rag.embeddings import get_embedder_loader, get_reranker
 from scripts.generar_planta_ejemplo import generate
 from tests.fake_agent import FakeAgentClient, FakeStore
+from tests.fake_graph import FakeGraphClient
 from tests.fake_llm import FakeAnthropic
 from tests.fake_rag import FakeEmbedder, FakeFragmentRepository, FakeReranker
 from tests.fakes import FakeManualRepository, FakeSourceRepository
@@ -143,6 +147,32 @@ def agent_client(client, agent_llm, store, plant_source):
     """`client` con el agente conectado a fakes: Claude con guion y memoria en memoria."""
     app.dependency_overrides[get_llm_client] = lambda: agent_llm
     app.dependency_overrides[get_agent_store_factory] = lambda: lambda: store
+    app.dependency_overrides[get_conversation_repository] = lambda: store.conversations
+    app.dependency_overrides[get_draft_repository] = lambda: store.drafts
+    return client
+
+
+@pytest.fixture
+def graph_llm() -> FakeGraphClient:
+    return FakeGraphClient()
+
+
+@pytest.fixture
+def checkpointer() -> InMemorySaver:
+    """Checkpointer en memoria: el mismo en todas las peticiones de una prueba (para reanudar)."""
+    return InMemorySaver()
+
+
+@pytest.fixture
+def graph_client(client, graph_llm, store, checkpointer, plant_source):
+    """`client` con /v2/agente conectado a fakes: Claude con guion por agente, repositorios en
+    memoria y checkpointer en memoria."""
+    app.dependency_overrides[get_llm_client] = lambda: graph_llm
+    app.dependency_overrides[get_graph_resources_factory] = lambda: (
+        lambda: GraphResources(
+            store=store, checkpointer=checkpointer, try_lock=lambda _id: True, close=store.close
+        )
+    )
     app.dependency_overrides[get_conversation_repository] = lambda: store.conversations
     app.dependency_overrides[get_draft_repository] = lambda: store.drafts
     return client

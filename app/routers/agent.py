@@ -39,7 +39,10 @@ class AgentRequest(BaseModel):
 
 
 def _resolve_source(
-    request: AgentRequest, store: AgentStore, sources: SourceRepoDep
+    request: AgentRequest,
+    store: AgentStore,
+    sources: SourceRepoDep,
+    expected_version: str = AGENT_PROMPT,
 ) -> tuple[Source, UUID | None]:
     """La base activa y, si se sigue una conversación, su id. Una conversación queda atada a
     la base con la que empezó."""
@@ -47,6 +50,11 @@ def _resolve_source(
         conversation = store.conversations.get(request.conversacion_id)
         if conversation is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "No existe esa conversación.")
+        if conversation.prompt_version != expected_version:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                "Esa conversación es de la otra versión del agente (/v1 o /v2); empieza una nueva.",
+            )
         if request.fuente_id is not None and request.fuente_id != conversation.fuente_id:
             raise HTTPException(
                 status.HTTP_422_UNPROCESSABLE_CONTENT,

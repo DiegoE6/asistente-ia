@@ -8,12 +8,13 @@ from fastapi import FastAPI
 from app.config import get_settings
 from app.db import connect
 from app.examples import load_examples
+from app.graph.checkpoint import setup_checkpointer
 from app.manuals.repository import ManualRepository
 from app.migrations import apply_migrations
 from app.rag.embeddings import load_embedder
 from app.rag.indexing import index_pending
 from app.rag.repository import FragmentRepository
-from app.routers import agent, chat, drafts, health, manuals, reports, sources
+from app.routers import agent, agent_v2, chat, drafts, health, manuals, reports, sources
 from app.sources.repository import SourceRepository
 
 logger = logging.getLogger(__name__)
@@ -45,6 +46,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             apply_migrations(conn)
             manuals_repo = ManualRepository(conn)
             load_examples(settings, SourceRepository(conn), manuals_repo)
+        setup_checkpointer(settings.database_url)  # tablas del checkpointer de LangGraph
         with connect() as conn:  # otra conexión: el indexado no deshace lo anterior si falla
             index_pending(
                 settings,
@@ -73,3 +75,4 @@ app.include_router(chat.router)
 app.include_router(reports.router)
 app.include_router(agent.router)
 app.include_router(drafts.router)
+app.include_router(agent_v2.router)

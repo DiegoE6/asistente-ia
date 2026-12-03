@@ -78,6 +78,14 @@ class Settings(BaseSettings):
     sql_max_intentos_fallidos: int = 2  # por pregunta
     sql_max_bytes: int = 1_000_000  # tamaño máximo de una cadena o blob dentro de SQLite
 
+    # Grafo multi-agente (fase 5, /v2/agente).
+    grafo_presupuesto_usd: float = 0.02  # por pregunta, sumando todos los nodos
+    grafo_iter_manual: int = 3
+    grafo_iter_historial: int = 5
+    grafo_iter_ordenes: int = 3
+    grafo_memoria_turnos: int = 3  # turnos anteriores que ven el router y la síntesis
+    grafo_router_max_tokens: int = 1500
+
     rag_max_caracteres: int = 1000  # de la pregunta
     rag_max_tokens: int = 2000
 

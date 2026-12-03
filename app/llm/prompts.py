@@ -16,6 +16,13 @@ REPORT_PROMPT = "reporte_falla_v1"
 OCR_PROMPT = "ocr_v1"
 RAG_PROMPT = "rag_v1"
 AGENT_PROMPT = "agente_v1"
+# Fase 5: un prompt por nodo del grafo. GRAPH_VERSION identifica las conversaciones de /v2.
+GRAPH_VERSION = "multiagente_v1"
+ROUTER_PROMPT = "router_v1"
+MANUAL_AGENT_PROMPT = "agente_manual_v1"
+HISTORY_AGENT_PROMPT = "agente_historial_v1"
+ORDERS_AGENT_PROMPT = "agente_ordenes_v1"
+SYNTHESIS_PROMPT = "sintesis_v1"
 
 
 @dataclass(frozen=True)

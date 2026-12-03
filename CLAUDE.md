@@ -75,7 +75,9 @@ app/
   examples.py      registra la planta y los manuales de ejemplo al arrancar
   dependencies.py  settings y repositorios como dependencias de FastAPI
   sources/         bases del usuario: conversión a SQLite, lectura en solo lectura, repositorio
-  manuals/         manuales PDF: extracción de texto por página, repositorio
+  manuals/         manuales PDF: extracción de texto por página, OCR con visión, repositorio
+  llm/             cliente de Claude, errores en español, costo, chat y reporte estructurado
+  prompts/         system prompts versionados (nombre_v1.md)
   routers/         endpoints, un archivo por tema
 migrations/        SQL numerado (001_inicial.sql, ...)
 scripts/           generadores de datos de ejemplo (uv run python -m scripts.<nombre>)
@@ -97,5 +99,5 @@ docker compose up --build        # todo en Docker
 
 ## Estado actual
 
-Fase 1 terminada (datos de la planta: bases y manuales, ver `docs/fase-1-datos-planta.md`).
-Siguiente: fase 2 (chat con Claude).
+Fase 2 terminada (chat con Claude en streaming, reporte de falla estructurado y OCR con visión,
+ver `docs/fase-2-chat-claude.md`). Siguiente: fase 3 (RAG sobre los manuales).

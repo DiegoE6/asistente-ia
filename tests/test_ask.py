@@ -25,6 +25,7 @@ def sent_fragments(llm) -> list[dict]:
 
 def test_sin_resultados_relevantes_no_llama_a_claude(client, hx90, llm, settings):
     settings.rag_umbral = 0.99
+    settings.rag_umbral_vector = 0.99
 
     response = client.post("/v1/manuales/preguntar", json={"pregunta": "pintura del techo"})
 

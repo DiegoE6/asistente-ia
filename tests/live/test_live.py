@@ -101,7 +101,6 @@ def test_preguntar_cita_la_pagina_correcta_del_hx90(real_settings, real_client):
     from app.rag.repository import FragmentRepository
 
     embedder = load_embedder(real_settings.embeddings_modelo, real_settings.embeddings_cache_dir)
-    reranker = load_reranker(real_settings.reranker_modelo, real_settings.embeddings_cache_dir)
     with connect() as conn:
         apply_migrations(conn)
         index_pending(
@@ -113,14 +112,14 @@ def test_preguntar_cita_la_pagina_correcta_del_hx90(real_settings, real_client):
             real_settings,
             FragmentRepository(conn),
             embedder,
-            lambda: reranker,
+            lambda: load_reranker(
+                real_settings.reranker_modelo, real_settings.embeddings_cache_dir
+            ),
             AskRequest(pregunta="¿Qué reviso primero con la alarma E-214?"),
         )
 
     print(f"\n[live] respuesta: {result.respuesta}")
     print(f"[live] citas: {[(c.manual, c.pagina) for c in result.citas]}")
     assert result.encontrado
-    assert any(
-        c.manual.startswith("halverd-hx-90") and c.pagina in (6, 8) for c in result.citas
-    )
+    assert any(c.manual.startswith("halverd-hx-90") and c.pagina in (6, 8) for c in result.citas)
     _report_cost("preguntar", result.uso.model_dump())

@@ -54,14 +54,17 @@ class Settings(BaseSettings):
     # Cambiar a un modelo de otra dimensión requiere una migración (columna vector(768)).
     embeddings_modelo: str = "jinaai/jina-embeddings-v2-base-es"
     reranker_modelo: str = "BAAI/bge-reranker-v2-m3-int8"
-    rag_top_k: int = 5  # fragmentos finales
+    # Defaults elegidos con scripts/evaluar_busqueda.py (ver docs/fase-3-rag-manuales.md).
+    rag_top_k: int = 5  # fragmentos finales (los que recibe Claude)
     rag_candidatos: int = 20  # cuántos trae cada búsqueda antes de fusionar y reordenar
     rag_modo: Literal["vector", "texto", "hibrido"] = "hibrido"
-    rag_rerank: bool = True
-    # Si el mejor fragmento queda debajo, no se llama a Claude. Se compara con la sigmoide del
-    # puntaje del reranker (0 a 1) o, sin rerank, con la similitud coseno del mejor fragmento.
-    rag_umbral: float = 0.05
-    rag_umbral_vector: float = 0.35
+    # El rerank mejora el orden (MRR 0.79 -> 0.91) pero no el recall@5, y en CPU tarda ~1 s
+    # por candidato: queda apagado por defecto y se puede pedir por petición.
+    rag_rerank: bool = False
+    # Si el mejor fragmento queda debajo del umbral, no se llama a Claude. Con rerank se compara
+    # la sigmoide del logit del reranker (0 a 1); sin rerank, la similitud coseno.
+    rag_umbral: float = 0.00025
+    rag_umbral_vector: float = 0.30
     rag_max_caracteres: int = 1000  # de la pregunta
     rag_max_tokens: int = 2000
 

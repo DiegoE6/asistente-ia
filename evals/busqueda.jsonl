@@ -1,0 +1,22 @@
+{"id": "lit-01", "tipo": "literal", "pregunta": "¿Qué reviso primero con la alarma E-214?", "equipo": "HX-90", "paginas": [8, 6]}
+{"id": "lit-02", "tipo": "literal", "pregunta": "¿Qué significa la alarma E-512 de la extrusora?", "equipo": "HX-90", "paginas": [6, 9]}
+{"id": "lit-03", "tipo": "literal", "pregunta": "¿Cuál es el número de parte del rodamiento 6316-C3?", "equipo": "HX-90", "paginas": [11, 2]}
+{"id": "lit-04", "tipo": "literal", "pregunta": "Procedimiento de lockout/tagout (LOTO) de la extrusora HX-90", "equipo": "HX-90", "paginas": [3]}
+{"id": "lit-05", "tipo": "literal", "pregunta": "¿Qué hago con la alarma E-160 del compresor HC-55?", "equipo": "HC-55", "paginas": [6, 7]}
+{"id": "lit-06", "tipo": "literal", "pregunta": "¿Cada cuánto se reemplaza el oil separator element del HC-55?", "equipo": "HC-55", "paginas": [5, 2]}
+{"id": "lit-07", "tipo": "literal", "pregunta": "Alarma E-345 ejector stroke timeout en la HM-250", "equipo": "HM-250", "paginas": [8, 6]}
+{"id": "lit-08", "tipo": "literal", "pregunta": "¿Cuál es la max. system pressure de la HM-250?", "equipo": "HM-250", "paginas": [2]}
+{"id": "lit-09", "tipo": "literal", "pregunta": "Alarma E-460 safety gate opened during cycle", "equipo": "HM-250", "paginas": [9, 6]}
+{"id": "col-01", "tipo": "coloquial", "pregunta": "el motor de la extrusora truena y se calienta", "equipo": "HX-90", "paginas": [8, 6]}
+{"id": "col-02", "tipo": "coloquial", "pregunta": "se dispara el compresor cada rato", "equipo": "HC-55", "paginas": [6, 7, 8]}
+{"id": "col-03", "tipo": "coloquial", "pregunta": "¿cada cuánto se le cambia el aceite al compresor?", "equipo": "HC-55", "paginas": [5]}
+{"id": "col-04", "tipo": "coloquial", "pregunta": "la inyectora no agarra presión", "equipo": "HM-250", "paginas": [7, 6]}
+{"id": "col-05", "tipo": "coloquial", "pregunta": "el aceite de la inyectora anda muy caliente", "equipo": "HM-250", "paginas": [7, 6]}
+{"id": "col-06", "tipo": "coloquial", "pregunta": "el compresor no saca el agua de la línea, el purgador no tira nada", "equipo": "HC-55", "paginas": [9, 6]}
+{"id": "col-07", "tipo": "coloquial", "pregunta": "la extrusora se bota en cuanto la arranco con el cañón frío", "equipo": "HX-90", "paginas": [9, 4]}
+{"id": "col-08", "tipo": "coloquial", "pregunta": "una zona del cañón no calienta", "equipo": "HX-90", "paginas": [7, 6]}
+{"id": "col-09", "tipo": "coloquial", "pregunta": "¿cuánta grasa le pongo a las chumaceras del motor de la extrusora?", "equipo": "HX-90", "paginas": [8, 5]}
+{"id": "col-10", "tipo": "coloquial", "pregunta": "el botador del molde se queda atorado y no regresa", "equipo": "HM-250", "paginas": [8, 6]}
+{"id": "sin-01", "tipo": "sin_respuesta", "pregunta": "¿cómo calibro la báscula de la línea de empaque?", "equipo": null, "paginas": []}
+{"id": "sin-02", "tipo": "sin_respuesta", "pregunta": "¿qué torque llevan los tornillos del molde de tapas?", "equipo": null, "paginas": []}
+{"id": "sin-03", "tipo": "sin_respuesta", "pregunta": "¿cuál es el teléfono del proveedor de resina?", "equipo": null, "paginas": []}

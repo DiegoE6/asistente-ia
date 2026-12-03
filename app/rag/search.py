@@ -142,7 +142,7 @@ def search(
             request.consulta, [f"{c.seccion or ''}\n{c.texto}" for c in candidates]
         )
         for candidate, logit in zip(candidates, logits, strict=True):
-            candidate.puntajes.rerank = round(sigmoid(logit), 4)
+            candidate.puntajes.rerank = round(sigmoid(logit), 6)
         candidates.sort(key=lambda c: c.puntajes.rerank or 0.0, reverse=True)
 
     results = candidates[:top_k]

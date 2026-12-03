@@ -1,0 +1,7 @@
+# Archivos binarios: git nunca debe cambiarles los saltos de línea (en Windows con
+# core.autocrlf=true, un PDF o un SQLite con CRLF agregados queda corrupto).
+*.pdf binary
+*.sqlite binary
+*.db binary
+*.xlsx binary
+*.png binary

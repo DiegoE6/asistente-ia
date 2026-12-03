@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     database_url: str = "postgresql://asistente:asistente@localhost:5432/asistente"
     data_dir: Path = Path("data")
 
+    # Tamaño máximo de cualquier archivo subido (bases y manuales), en megabytes.
+    max_upload_mb: int = 50
+
     # Se usa a partir de la fase 2. SecretStr evita que la llave aparezca en logs o errores.
     anthropic_api_key: SecretStr | None = None
     anthropic_model: str = "claude-haiku-5-5"

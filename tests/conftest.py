@@ -8,14 +8,22 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings, get_settings
 from app.dependencies import get_manual_repository, get_source_repository
+from app.llm.client import get_llm_client
 from app.main import app
 from scripts.generar_planta_ejemplo import generate
+from tests.fake_llm import FakeAnthropic
 from tests.fakes import FakeManualRepository, FakeSourceRepository
 
 
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
-    return Settings(data_dir=tmp_path / "data", max_upload_mb=1)
+    # _env_file=None: las pruebas nunca leen el .env real, así que nunca usan la clave real.
+    return Settings(
+        _env_file=None,
+        data_dir=tmp_path / "data",
+        max_upload_mb=1,
+        anthropic_api_key="sk-ant-prueba",
+    )
 
 
 @pytest.fixture
@@ -29,11 +37,20 @@ def manual_repo() -> FakeManualRepository:
 
 
 @pytest.fixture
-def client(settings, source_repo, manual_repo):
-    """TestClient sin `with`: no corre el lifespan, así que no intenta conectarse a Postgres."""
+def llm() -> FakeAnthropic:
+    return FakeAnthropic()
+
+
+@pytest.fixture
+def client(settings, source_repo, manual_repo, llm):
+    """TestClient sin `with`: no corre el lifespan, así que no intenta conectarse a Postgres.
+
+    El cliente de Claude se reemplaza por el fake: ninguna prueba normal llama a la API.
+    """
     app.dependency_overrides[get_settings] = lambda: settings
     app.dependency_overrides[get_source_repository] = lambda: source_repo
     app.dependency_overrides[get_manual_repository] = lambda: manual_repo
+    app.dependency_overrides[get_llm_client] = lambda: llm
     yield TestClient(app)
     app.dependency_overrides.clear()
 

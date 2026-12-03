@@ -1,6 +1,7 @@
 """Pruebas de POST /v1/manuales/{id}/ocr con el cliente falso de Claude."""
 
 import base64
+from uuid import UUID
 
 import anthropic
 
@@ -92,3 +93,19 @@ def test_render_respeta_el_tamano_maximo(tmp_path):
     width = int.from_bytes(png[16:20], "big")  # el encabezado PNG trae ancho y alto
     height = int.from_bytes(png[20:24], "big")
     assert max(width, height) == MAX_IMAGE_SIDE
+
+
+def test_subir_indexa_y_el_ocr_reindexa_con_las_paginas_nuevas(client, llm, fragment_repo):
+    manual = _upload(client, ["Specifications of the demo machine", None])
+    manual_id = manual["id"]
+    before = fragment_repo.for_manual(UUID(manual_id))
+    llm.messages.responses.append(
+        make_message("| Part | Number |\n|---|---|\n| Bearing | 6316-C3 |")
+    )
+
+    body = client.post(f"/v1/manuales/{manual_id}/ocr").json()
+
+    after = fragment_repo.for_manual(UUID(manual_id))
+    assert [row["chunk"].numero_pagina for row in before] == [1]  # al subir ya se indexó
+    assert body["fragmentos_indexados"] == len(after) == 2
+    assert "6316-C3" in next(r["chunk"].texto for r in after if r["chunk"].numero_pagina == 2)

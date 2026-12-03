@@ -12,6 +12,7 @@ from fastapi import Depends
 from app.config import Settings, get_settings
 from app.db import get_db
 from app.manuals.repository import ManualRepository
+from app.rag.repository import FragmentRepository
 from app.sources.repository import SourceRepository
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]
@@ -25,5 +26,12 @@ def get_manual_repository(conn: Annotated[psycopg.Connection, Depends(get_db)]) 
     return ManualRepository(conn)
 
 
+def get_fragment_repository(
+    conn: Annotated[psycopg.Connection, Depends(get_db)],
+) -> FragmentRepository:
+    return FragmentRepository(conn)
+
+
 SourceRepoDep = Annotated[SourceRepository, Depends(get_source_repository)]
 ManualRepoDep = Annotated[ManualRepository, Depends(get_manual_repository)]
+FragmentRepoDep = Annotated[FragmentRepository, Depends(get_fragment_repository)]

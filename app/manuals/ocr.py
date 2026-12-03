@@ -30,6 +30,8 @@ class OcrResult(BaseModel):
     prompt_version: str
     uso: Uso
     error: str | None = None  # si Claude falló después de procesar al menos una página
+    # Fragmentos del manual después de reindexar con las páginas nuevas (None si no se pudo).
+    fragmentos_indexados: int | None = None
 
 
 def render_page_png(pdf_path: Path, numero_pagina: int) -> bytes:

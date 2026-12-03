@@ -36,6 +36,31 @@ def make_message(
     )
 
 
+def make_cited_message(blocks: list[tuple[str, list[tuple[int, str]]]]) -> Message:
+    """Respuesta con citas: [(texto, [(search_result_index, source), ...]), ...]."""
+    content = [
+        {
+            "type": "text",
+            "text": text,
+            "citations": [
+                {
+                    "type": "search_result_location",
+                    "cited_text": "texto citado",
+                    "search_result_index": index,
+                    "source": source,
+                    "title": None,
+                    "start_block_index": 0,
+                    "end_block_index": 1,
+                }
+                for index, source in citations
+            ]
+            or None,
+        }
+        for text, citations in blocks
+    ]
+    return Message.model_validate({**make_message("x").model_dump(), "content": content})
+
+
 def api_error(cls: type[anthropic.APIStatusError], status: int, error_type: str):
     """Un error real del SDK, como lo lanzaría ante esa respuesta HTTP."""
     body = {"type": "error", "error": {"type": error_type, "message": "simulado"}}

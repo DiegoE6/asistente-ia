@@ -88,3 +88,39 @@ def test_ocr_de_una_pagina(real_settings, real_client):
 
     assert len(text) > 100
     _report_cost("ocr", uso.model_dump())
+
+
+def test_preguntar_cita_la_pagina_correcta_del_hx90(real_settings, real_client):
+    """Usa Postgres, los modelos reales y Claude: la respuesta debe citar el HX-90, pág. 6 u 8."""
+    from app.db import connect
+    from app.manuals.repository import ManualRepository
+    from app.migrations import apply_migrations
+    from app.rag.answer import AskRequest, ask
+    from app.rag.embeddings import load_embedder, load_reranker
+    from app.rag.indexing import index_pending
+    from app.rag.repository import FragmentRepository
+
+    embedder = load_embedder(real_settings.embeddings_modelo, real_settings.embeddings_cache_dir)
+    reranker = load_reranker(real_settings.reranker_modelo, real_settings.embeddings_cache_dir)
+    with connect() as conn:
+        apply_migrations(conn)
+        index_pending(
+            real_settings, ManualRepository(conn), FragmentRepository(conn), lambda: embedder
+        )
+    with connect() as conn:
+        result = ask(
+            real_client,
+            real_settings,
+            FragmentRepository(conn),
+            embedder,
+            lambda: reranker,
+            AskRequest(pregunta="¿Qué reviso primero con la alarma E-214?"),
+        )
+
+    print(f"\n[live] respuesta: {result.respuesta}")
+    print(f"[live] citas: {[(c.manual, c.pagina) for c in result.citas]}")
+    assert result.encontrado
+    assert any(
+        c.manual.startswith("halverd-hx-90") and c.pagina in (6, 8) for c in result.citas
+    )
+    _report_cost("preguntar", result.uso.model_dump())

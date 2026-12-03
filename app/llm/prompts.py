@@ -14,6 +14,7 @@ PROMPTS_DIR = Path(__file__).resolve().parent.parent / "prompts"
 CHAT_PROMPT = "mantenimiento_v1"
 REPORT_PROMPT = "reporte_falla_v1"
 OCR_PROMPT = "ocr_v1"
+RAG_PROMPT = "rag_v1"
 
 
 @dataclass(frozen=True)

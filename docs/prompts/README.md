@@ -15,4 +15,4 @@ No hay PRs que aprobar. El CI de GitHub corre en cada push (pestaña **Actions**
 
 | Fase | Prompt | Estado |
 |---|---|---|
-| 1 | [fase-1-datos-planta.md](fase-1-datos-planta.md) | Pendiente |
+| 1 | [fase-1-datos-planta.md](fase-1-datos-planta.md) | ✅ Terminada |

@@ -67,7 +67,15 @@ app/
   main.py          crea la app FastAPI y registra los routers
   config.py        variables de entorno (Settings)
   db.py            conexión a Postgres
+  migrations.py    aplica migrations/*.sql al arrancar (lifespan)
+  examples.py      registra la planta y los manuales de ejemplo al arrancar
+  dependencies.py  settings y repositorios como dependencias de FastAPI
+  sources/         bases del usuario: conversión a SQLite, lectura en solo lectura, repositorio
+  manuals/         manuales PDF: extracción de texto por página, repositorio
   routers/         endpoints, un archivo por tema
+migrations/        SQL numerado (001_inicial.sql, ...)
+scripts/           generadores de datos de ejemplo (uv run python -m scripts.<nombre>)
+data/ejemplo/      planta.sqlite y manuales de ejemplo (sí van al repo)
 tests/             pytest, un archivo por router o módulo
 docs/              plan general y una nota por fase
 ```
@@ -85,5 +93,5 @@ docker compose up --build        # todo en Docker
 
 ## Estado actual
 
-Fase 0 terminada. Enfoque cambiado a mantenimiento industrial (ver plan). Siguiente: fase 1
-(datos de la planta).
+Fase 1 terminada (datos de la planta: bases y manuales, ver `docs/fase-1-datos-planta.md`).
+Siguiente: fase 2 (chat con Claude).

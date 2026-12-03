@@ -78,6 +78,7 @@ app/
   manuals/         manuales PDF: extracción de texto por página, OCR con visión, repositorio
   llm/             cliente de Claude, errores en español, costo, chat y reporte estructurado
   rag/             fragmentos, embeddings locales, búsqueda híbrida y respuestas con cita
+  agent/           ciclo del agente, herramientas, SQL de solo lectura, memoria y borradores
   prompts/         system prompts versionados (nombre_v1.md)
   routers/         endpoints, un archivo por tema
 migrations/        SQL numerado (001_inicial.sql, ...)
@@ -102,5 +103,6 @@ docker compose up --build        # todo en Docker
 
 ## Estado actual
 
-Fase 3 terminada (RAG sobre los manuales: búsqueda híbrida con embeddings locales y respuestas
-con cita de manual y página, ver `docs/fase-3-rag-manuales.md`). Siguiente: fase 4 (agente con herramientas).
+Fase 4 terminada (agente con herramientas: `POST /v1/agente` con manuales, historial en SQL de
+solo lectura en tres capas, memoria y órdenes en borrador con confirmación humana, ver
+`docs/fase-4-agente.md`). Siguiente: fase 5 (multi-agente con LangGraph).

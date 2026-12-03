@@ -1,0 +1,62 @@
+"""Fixtures compartidos: carpeta de datos temporal y repositorios en memoria (sin Postgres)."""
+
+from pathlib import Path
+
+import pymupdf
+import pytest
+from fastapi.testclient import TestClient
+
+from app.config import Settings, get_settings
+from app.dependencies import get_manual_repository, get_source_repository
+from app.main import app
+from scripts.generar_planta_ejemplo import generate
+from tests.fakes import FakeManualRepository, FakeSourceRepository
+
+
+@pytest.fixture
+def settings(tmp_path: Path) -> Settings:
+    return Settings(data_dir=tmp_path / "data", max_upload_mb=1)
+
+
+@pytest.fixture
+def source_repo() -> FakeSourceRepository:
+    return FakeSourceRepository()
+
+
+@pytest.fixture
+def manual_repo() -> FakeManualRepository:
+    return FakeManualRepository()
+
+
+@pytest.fixture
+def client(settings, source_repo, manual_repo):
+    """TestClient sin `with`: no corre el lifespan, así que no intenta conectarse a Postgres."""
+    app.dependency_overrides[get_settings] = lambda: settings
+    app.dependency_overrides[get_source_repository] = lambda: source_repo
+    app.dependency_overrides[get_manual_repository] = lambda: manual_repo
+    yield TestClient(app)
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture(scope="session")
+def example_plant(tmp_path_factory) -> Path:
+    """La planta de ejemplo generada en una carpeta temporal (no depende del archivo del repo)."""
+    path = tmp_path_factory.mktemp("ejemplo") / "planta.sqlite"
+    generate(path)
+    return path
+
+
+def make_pdf(pages: list[str | None]) -> bytes:
+    """PDF de prueba: cada texto es una página; None es una página que solo tiene una imagen."""
+    document = pymupdf.open()
+    for text in pages:
+        page = document.new_page()
+        if text is None:
+            pixmap = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 50, 50), False)
+            pixmap.clear_with(200)
+            page.insert_image(pymupdf.Rect(72, 72, 300, 300), pixmap=pixmap)
+        else:
+            page.insert_text((72, 72), text)
+    data = document.tobytes()
+    document.close()
+    return data

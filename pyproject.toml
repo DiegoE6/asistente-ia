@@ -10,6 +10,7 @@ dependencies = [
     "psycopg[binary]>=3.2",
     "openpyxl>=3.1.5",
     "pymupdf>=2.2",
+    "anthropic>=2.16.0",
 ]
 
 [dependency-groups]

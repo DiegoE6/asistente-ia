@@ -1,6 +1,8 @@
 """Fixtures compartidos: carpeta de datos temporal y repositorios en memoria (sin Postgres)."""
 
+import shutil
 from pathlib import Path
+from uuid import uuid4
 
 import pymupdf
 import pytest
@@ -8,14 +10,19 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings, get_settings
 from app.dependencies import (
+    get_agent_store_factory,
+    get_conversation_repository,
+    get_draft_repository,
     get_fragment_repository,
     get_manual_repository,
     get_source_repository,
 )
+from app.examples import EXAMPLE_PLANT
 from app.llm.client import get_llm_client
 from app.main import app
 from app.rag.embeddings import get_embedder_loader, get_reranker
 from scripts.generar_planta_ejemplo import generate
+from tests.fake_agent import FakeAgentClient, FakeStore
 from tests.fake_llm import FakeAnthropic
 from tests.fake_rag import FakeEmbedder, FakeFragmentRepository, FakeReranker
 from tests.fakes import FakeManualRepository, FakeSourceRepository
@@ -102,3 +109,40 @@ def make_pdf(pages: list[str | None]) -> bytes:
     data = document.tobytes()
     document.close()
     return data
+
+
+@pytest.fixture
+def agent_llm() -> FakeAgentClient:
+    return FakeAgentClient()
+
+
+@pytest.fixture
+def store(fragment_repo) -> FakeStore:
+    return FakeStore(fragment_repo)
+
+
+@pytest.fixture
+def plant_source(settings, source_repo, example_plant):
+    """La planta de ejemplo registrada como fuente, igual que al arrancar la app."""
+    dest = settings.data_dir / EXAMPLE_PLANT
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy(example_plant, dest)
+    return source_repo.create(
+        source_id=uuid4(),
+        nombre="Planta de ejemplo",
+        tipo="ejemplo",
+        formato_original="sqlite",
+        ruta_archivo=EXAMPLE_PLANT,
+        tamano_bytes=dest.stat().st_size,
+        num_tablas=6,
+    )
+
+
+@pytest.fixture
+def agent_client(client, agent_llm, store, plant_source):
+    """`client` con el agente conectado a fakes: Claude con guion y memoria en memoria."""
+    app.dependency_overrides[get_llm_client] = lambda: agent_llm
+    app.dependency_overrides[get_agent_store_factory] = lambda: lambda: store
+    app.dependency_overrides[get_conversation_repository] = lambda: store.conversations
+    app.dependency_overrides[get_draft_repository] = lambda: store.drafts
+    return client

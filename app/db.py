@@ -8,9 +8,19 @@ from psycopg.rows import dict_row
 from app.config import get_settings
 
 
-def connect() -> psycopg.Connection:
-    """Abre una conexión nueva. Las filas llegan como diccionarios: `row["nombre"]`."""
-    return psycopg.connect(get_settings().database_url, row_factory=dict_row, connect_timeout=5)
+def connect(url: str | None = None, *, autocommit: bool = False) -> psycopg.Connection:
+    """Abre una conexión nueva. Las filas llegan como diccionarios: `row["nombre"]`.
+
+    `url` permite usar otra base (las pruebas live usan `asistente_test`). Con `autocommit`
+    cada sentencia se guarda al momento: lo usa el agente para no perder mensajes si el
+    stream se corta.
+    """
+    return psycopg.connect(
+        url or get_settings().database_url,
+        row_factory=dict_row,
+        connect_timeout=5,
+        autocommit=autocommit,
+    )
 
 
 def get_db() -> Iterator[psycopg.Connection]:

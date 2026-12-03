@@ -13,7 +13,7 @@ from app.migrations import apply_migrations
 from app.rag.embeddings import load_embedder
 from app.rag.indexing import index_pending
 from app.rag.repository import FragmentRepository
-from app.routers import chat, health, manuals, reports, sources
+from app.routers import agent, chat, drafts, health, manuals, reports, sources
 from app.sources.repository import SourceRepository
 
 logger = logging.getLogger(__name__)
@@ -71,3 +71,5 @@ app.include_router(sources.router)
 app.include_router(manuals.router)
 app.include_router(chat.router)
 app.include_router(reports.router)
+app.include_router(agent.router)
+app.include_router(drafts.router)

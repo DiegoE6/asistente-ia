@@ -32,3 +32,6 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Las pruebas live llaman a la API real y cuestan dinero: solo con `uv run pytest -m live`.
+addopts = "-m 'not live'"
+markers = ["live: llama a la API real de Anthropic (cuesta dinero)"]

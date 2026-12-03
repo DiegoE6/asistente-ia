@@ -81,3 +81,35 @@ def test_borrador_confirmar_una_sola_vez(conn):
     assert confirmed.estado == "confirmada" and confirmed.resuelto_en is not None
     assert drafts.resolve(draft.id, "descartada", "Luis") is None  # ya no está en borrador
     assert drafts.get(draft.id).resuelto_por == "Ana"
+
+
+def test_orden_resuelta_idempotente_con_comentario(conn):
+    """Fase 5: create_resolved guarda la orden ya aprobada; si el nodo se repite, no duplica."""
+    from uuid import uuid4
+
+    drafts = DraftRepository(conn)
+    draft_id = uuid4()
+    fields = {
+        "id": draft_id,
+        "estado": "confirmada",
+        "resuelto_por": "Ana",
+        "comentario": "Turno 2",
+        "conversacion_id": None,
+        "fuente_id": None,
+        "equipo_codigo": "EX-03",
+        "equipo_verificado": True,
+        "tipo": "correctiva",
+        "descripcion": "Revisar",
+        "prioridad": "alta",
+        "codigo_alarma": "E-214",
+        "justificacion": "Prueba",
+    }
+    first = drafts.create_resolved(**fields)
+    again = drafts.create_resolved(**{**fields, "comentario": "otro"})
+
+    assert first.estado == "confirmada" and first.resuelto_en is not None
+    assert again.comentario == "Turno 2"  # on conflict do nothing: no se pisa
+    count = conn.execute(
+        "select count(*) as n from ordenes_borrador where id = %s", (draft_id,)
+    ).fetchone()
+    assert count["n"] == 1

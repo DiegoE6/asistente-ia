@@ -10,7 +10,7 @@ from app.db import connect
 from app.examples import load_examples
 from app.manuals.repository import ManualRepository
 from app.migrations import apply_migrations
-from app.routers import health, manuals, sources
+from app.routers import chat, health, manuals, reports, sources
 from app.sources.repository import SourceRepository
 
 logger = logging.getLogger(__name__)
@@ -42,3 +42,5 @@ app = FastAPI(
 app.include_router(health.router)
 app.include_router(sources.router)
 app.include_router(manuals.router)
+app.include_router(chat.router)
+app.include_router(reports.router)

@@ -83,8 +83,8 @@ def agent_api(live_settings):
     app.dependency_overrides.clear()
     app.dependency_overrides[get_settings] = lambda: live_settings
     app.dependency_overrides[get_db] = test_db
-    app.dependency_overrides[get_agent_store_factory] = lambda: lambda: open_agent_store(
-        live_settings.database_url
+    app.dependency_overrides[get_agent_store_factory] = lambda: (
+        lambda: open_agent_store(live_settings.database_url)
     )
     yield TestClient(app)
     app.dependency_overrides.clear()

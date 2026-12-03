@@ -1,5 +1,7 @@
 # Investigación de vacantes de IA — diciembre 2026
 
+# Monterrey, Nuevo León
+
 Búsqueda "AI engineer" en LinkedIn, Monterrey, Nuevo León: **179 vacantes**. Se revisó el
 detalle de 11 (los conteos son sobre la descripción pública de cada una), de junior a senior, para decidir qué conceptos debe cubrir el proyecto.
 
@@ -55,3 +57,47 @@ detalle de 11 (los conteos son sobre la descripción pública de cada una), de j
 - **Hay puestos para junior y recién egresados** (Clarios Jr., Resolv, Clara New Grad,
   Corning 1-3 años) que aceptan proyectos propios como experiencia.
 - **El inglés pesa**: casi todas las vacantes están en inglés y varias piden nivel avanzado.
+
+---
+
+# Estados Unidos — diciembre 2026
+
+Búsquedas "AI engineer", "LLM engineer" y "Applied AI engineer" en EE. UU. (remotas y
+presenciales, último mes). Se revisó el detalle de 11 vacantes de nivel entry a senior.
+
+## Vacantes revisadas
+
+| Empresa | Puesto | Lugar | Experiencia | Lo más relevante |
+|---|---|---|---|---|
+| Emerson | Software Engineer – Applied AI | Austin, TX | 0 a 7+ años | Automatización industrial; LLMs, context engineering, **MCP**, RAG, evals, agentes; Python + PyTorch/Pandas/NumPy/Scikit-learn; prototipos full stack. Pide permiso de trabajo en EE. UU. sin patrocinio |
+| Plymouth Rock | AI Engineer | Boston | 2+ años | LLM apps en producción, OpenAI/Anthropic, LangChain/LlamaIndex, RAG, vector DB, embeddings, evals, **APIs y MCPs**, **Claude Code/Cursor**; deseable LangGraph/CrewAI, fine-tuning (LoRA/PEFT), LLMOps, gobernanza |
+| Optum | Associate AI/ML Engineer | Minnesota | 2+ años | Full stack, LLMs y RAG en producción, cloud (AWS/GCP/Azure), chatbots o voice bots (Bedrock, Lex); deseable certificación AWS AI, multi-agente |
+| Lenovo | AI Application Engineer | Carolina del Norte | 0–2 años | GenAI, agentes, automatización de procesos (RPA/IPA), integración con sistemas empresariales |
+| Archer | AI Engineer | Austin, TX | 5+ años | LLMs, RAG, semantic search, **GraphRAG**, agentes, fine-tuning, evaluación, monitoreo, guardrails, knowledge graphs |
+| Osano | Senior AI Engineer | Austin, TX | Senior | Agentes con guardrails, observabilidad y **structured outputs**; RAG con fuentes verificables; evals (accuracy, grounding, latencia); privacy by design |
+| Lendistry | Sr AI/Agentic Engineer | California | Senior | **Document intelligence** (OCR + LLM), copilotos, human-in-the-loop, prompt registry, inference routing, confidence scoring, audit trails, evals y observabilidad |
+| Hyundai Capital | Senior Agentic AI Engineer | California | 8+ años | LangChain/LangGraph, multi-agente, RLHF, safety filters, **jailbreak resistance**, red teaming, context management |
+| Blue Cross Blue Shield MA | AI Engineer | Boston | — | Google Vertex AI, **Agent Development Kit (ADK)**, sub-agentes, sesiones, RAG, guardrails, evaluación y tracing, Cloud Run, BigQuery |
+| Docusign | Senior Software Engineer – AI | San Francisco | Senior | Agentes con herramientas, RAG, orquestación, integraciones empresariales, sistemas distribuidos, DevOps, infraestructura como código |
+| Deloitte | AI Engineer II | Virginia | Mid | Componentes de apps con IA en producción, datos estructurados y no estructurados, monitoreo de modelos |
+
+## Conceptos nuevos que aparecen en EE. UU. (y no en Monterrey)
+
+- **Structured outputs** (respuestas en JSON validado) y **document intelligence** (OCR + LLM).
+- **Seguridad de LLMs**: prompt injection, jailbreak, red teaming, privacy by design.
+- **GraphRAG** y knowledge graphs; **reranking** y búsqueda semántica.
+- **Fine-tuning** (LoRA/PEFT) y RLHF, normalmente como "deseable".
+- **ML clásico**: Pandas, NumPy, Scikit-learn, PyTorch.
+- **Plataformas cloud de IA**: AWS Bedrock, Google Vertex AI/ADK, Azure OpenAI; certificaciones AWS AI.
+- **LLMOps**: prompt registry, inference routing (elegir modelo por costo), confidence scoring, audit trails.
+- Herramientas de desarrollo con IA (Claude Code, Cursor) como requisito explícito.
+
+## Conclusiones para EE. UU.
+
+- **Permiso de trabajo**: varias presenciales piden autorización sin patrocinio. Las rutas
+  realistas desde México son (1) remoto para empresas de EE. UU. a través de empresas como
+  BairesDev o Globant, que contratan en México, y (2) visa TN para profesionistas mexicanos
+  con oferta de empleo (verificar elegibilidad con un abogado de migración).
+- **Las de 2+ años** (Plymouth Rock, Optum) piden LLM apps en producción: el proyecto tiene
+  que verse como producción (Docker, CI, evals, observabilidad, deploy).
+- **Emerson** es automatización industrial: el enfoque de mantenimiento también sirve allá.

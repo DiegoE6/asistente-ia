@@ -47,19 +47,25 @@ Cada fase cubre conceptos que piden las vacantes (columna "Cubre").
 | # | Fase | Qué se construye | Cubre |
 |---|---|---|---|
 | 0 | ✅ Arranque | Estructura, FastAPI `/health`, Docker Compose (API + Postgres/pgvector), uv, ruff, pytest, CI | Python, Docker, Git, CI/CD |
-| 1 | Datos de la planta | Planta de ejemplo (equipos, órdenes, fallas, refacciones, alarmas); carga de base propia (SQLite/CSV/Excel) y de manuales PDF; endpoint de esquema | SQL, Postgres, ingesta de datos |
+| 1 | Datos de la planta | Planta de ejemplo (equipos, órdenes, fallas, refacciones, alarmas); carga de base propia (SQLite/CSV/Excel) y de manuales PDF, incluidos escaneados (OCR); endpoint de esquema | SQL, Postgres, ingesta de datos, document intelligence |
 | 2 | Chat con Claude | `/v1/chat` con streaming, system prompt versionado, salidas estructuradas, manejo de errores y reintentos | LLM APIs, prompt engineering |
-| 3 | RAG sobre manuales | Extracción de PDF, chunking, embeddings multilingües, búsqueda híbrida (vectorial + texto), respuesta con cita (manual y página) | RAG, embeddings, vector DB |
-| 4 | Agente con herramientas | Tool calling con el SDK de Anthropic: `buscar_manual`, `consultar_historial` (text-to-SQL solo lectura), `crear_borrador_orden` con confirmación humana; guardrails; memoria de conversación | Agentes, function calling, guardrails, human-in-the-loop, contexto y memoria |
+| 3 | RAG sobre manuales | Extracción de PDF, chunking, embeddings multilingües, búsqueda híbrida (vectorial + texto), reranking, respuesta con cita (manual y página) | RAG, embeddings, vector DB, semantic search, reranking |
+| 4 | Agente con herramientas | Tool calling con el SDK de Anthropic: `buscar_manual`, `consultar_historial` (text-to-SQL solo lectura), `crear_borrador_orden` con confirmación humana; guardrails y defensa contra prompt injection (texto malicioso dentro de un manual o una pregunta); memoria de conversación | Agentes, function calling, guardrails, seguridad de LLMs, human-in-the-loop, contexto y memoria |
 | 5 | Multi-agente | Orquestador con LangGraph que reparte entre agentes de diagnóstico, historial y órdenes | LangGraph/LangChain, multi-agent orchestration |
-| 6 | Evals | Golden dataset de preguntas con respuesta esperada; recall de RAG, exactitud de SQL, herramienta correcta, LLM-as-judge, tasa de falsas alarmas; corren en CI | Evals, regression testing, golden datasets |
-| 7 | Observabilidad y costo | Trazas por petición (Langfuse en Docker), tokens, costo, latencia, feedback 👍👎, prompt caching, comparación Haiku vs Sonnet | Tracing, monitoring, optimización de costo y latencia |
+| 6 | Evals | Golden dataset de preguntas con respuesta esperada; recall de RAG, exactitud de SQL, herramienta correcta, LLM-as-judge, tasa de falsas alarmas; set de red teaming (jailbreaks, intentos de modificar datos); corren en CI | Evals, regression testing, golden datasets, red teaming |
+| 7 | Observabilidad y costo | Trazas por petición (Langfuse en Docker), tokens, costo, latencia, feedback 👍👎, prompt caching, inference routing (Haiku para lo simple, Sonnet para lo complejo), audit trail de cada acción | Tracing, monitoring, LLMOps, optimización de costo y latencia |
 | 8 | Servidor MCP | Exponer `buscar_manual` y `consultar_historial` como servidor MCP para usarlos desde Claude Desktop o Claude Code | MCP |
 | 9 | Integraciones | Webhook que recibe alarmas simuladas y genera un diagnóstico y un borrador de orden; webhook saliente de notificación; API keys, rate limit y versionado | Webhooks, API design, auth, rate limits |
-| 10 | Frontend y deploy | App en Next.js: chat con citas, confirmación de órdenes, feedback; deploy en la nube (Azure o AWS, capa gratuita) | Full stack, React/Next.js, cloud |
-| 11 | Portafolio | README en inglés y español, diagrama, resultados de evals, video demo y documento de IA responsable (limitaciones conocidas) | Documentación, responsible AI |
+| 10 | Frontend y deploy | App en Next.js: chat con citas, confirmación de órdenes, feedback; deploy en la nube (AWS o Azure, capa gratuita) con infraestructura reproducible | Full stack, React/Next.js, cloud |
+| 11 | Mantenimiento predictivo | Datos de sensores simulados (vibración, temperatura, horas); modelo con Pandas y Scikit-learn que estima riesgo de falla por equipo; el agente lo usa como herramienta (`riesgo_de_falla`) | ML clásico, Pandas, NumPy, Scikit-learn |
+| 12 | Portafolio | README en inglés y español, diagrama, resultados de evals, video demo y documento de IA responsable (limitaciones conocidas) | Documentación, responsible AI |
 
-Extra opcional: **modo voz** para el técnico en piso (voz a texto → agente → texto a voz).
+Extras opcionales (deseables en varias vacantes de EE. UU.):
+
+- **Modo voz** para el técnico en piso (voz a texto → agente → texto a voz).
+- **GraphRAG**: grafo de equipos, componentes y fallas para preguntas de relación ("¿qué equipos comparten este rodamiento?").
+- **Fine-tuning** ligero (LoRA) de un modelo open source para clasificar fallas, comparado contra Claude.
+- **Claude vía AWS Bedrock** como proveedor alterno, para mostrar el uso de una plataforma cloud de IA.
 
 ## Decisiones
 

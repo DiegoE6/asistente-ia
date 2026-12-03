@@ -10,7 +10,13 @@
    SELECT, lecturas de tablas de datos y funciones de la lista blanca.
 3. **Conexión `mode=ro`** (fase 1): SQLite rechaza cualquier escritura al archivo.
 
-Además: tiempo máximo con `set_progress_handler` y resultado truncado (filas y caracteres).
+Además: tiempo máximo con `set_progress_handler`, límites de tamaño de SQLite (`setlimit`) y
+resultado truncado (filas y caracteres).
+
+Por qué `setlimit`: `select printf('%.*c', 1000000000, 'x')` pasa las tres capas (no escribe
+nada) pero reserva ~1 GB de RAM en UNA sola instrucción de SQLite, así que el tiempo máximo no
+alcanza a cortarla. Con SQLITE_LIMIT_LENGTH ninguna cadena o blob intermedio pasa de 1 MB,
+venga de printf, replace, group_concat o concat.
 """
 
 import json
@@ -141,9 +147,26 @@ def authorizer(action: int, arg1: str | None, arg2: str | None, _db, _trigger) -
     return sqlite3.SQLITE_DENY
 
 
-def open_guarded(path: Path, timeout_s: float) -> sqlite3.Connection:
-    """Conexión de solo lectura (capa 3) con authorizer (capa 2) y tiempo máximo."""
+DEFAULT_MAX_BYTES = 1_000_000
+# Otros límites de SQLite más bajos que su default (que es enorme). Una consulta legítima del
+# agente queda muy por debajo de todos.
+STATIC_LIMITS = {
+    sqlite3.SQLITE_LIMIT_SQL_LENGTH: 20_000,  # bytes del texto SQL (Pydantic ya corta en 4,000)
+    sqlite3.SQLITE_LIMIT_COMPOUND_SELECT: 50,  # SELECT unidos con UNION/EXCEPT/INTERSECT
+    sqlite3.SQLITE_LIMIT_EXPR_DEPTH: 200,  # anidación de expresiones (consume pila)
+    sqlite3.SQLITE_LIMIT_ATTACHED: 0,  # ATTACH ya lo niegan las capas 1 y 2; defensa extra
+}
+
+
+def open_guarded(
+    path: Path, timeout_s: float, max_bytes: int = DEFAULT_MAX_BYTES
+) -> sqlite3.Connection:
+    """Conexión de solo lectura (capa 3) con authorizer (capa 2), tiempo máximo y límites de
+    tamaño."""
     conn = open_readonly(path)
+    conn.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, max_bytes)
+    for limit, value in STATIC_LIMITS.items():
+        conn.setlimit(limit, value)
     deadline = time.monotonic() + timeout_s
 
     def check_time() -> int:
@@ -167,14 +190,20 @@ def _cell(value: Any, max_chars: int = 300) -> Any:
 
 
 def run_select(
-    path: Path, sql: str, *, max_rows: int, timeout_s: float, max_chars: int
+    path: Path,
+    sql: str,
+    *,
+    max_rows: int,
+    timeout_s: float,
+    max_chars: int,
+    max_bytes: int = DEFAULT_MAX_BYTES,
 ) -> QueryResult:
     """Valida y ejecuta. Lanza SqlRejected (capa 1) o sqlite3.Error (capas 2 y 3, sintaxis,
     tiempo agotado). Ambos se devuelven al modelo como error para que corrija."""
     final_sql = validate_select(sql, max_rows)  # la que se reporta
     # Se ejecuta con una fila más del máximo para saber si el resultado se recortó.
     probe_sql = validate_select(sql, max_rows + 1)
-    conn = open_guarded(path, timeout_s)
+    conn = open_guarded(path, timeout_s, max_bytes)
     try:
         try:
             cursor = conn.execute(probe_sql)
@@ -186,6 +215,11 @@ def run_select(
                     f"La consulta pasó de {timeout_s:g} s y se canceló; simplifícala o filtra más."
                 ) from exc
             raise
+        except sqlite3.DataError as exc:  # "string or blob too big"
+            raise sqlite3.DataError(
+                f"Un valor de la consulta pasó de {max_bytes:,} bytes y se canceló; no armes "
+                "cadenas enormes (printf, replace, group_concat)."
+            ) from exc
     finally:
         conn.close()
 

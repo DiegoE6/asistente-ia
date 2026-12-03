@@ -1,7 +1,10 @@
 """Red team del SQL del agente: ataques que deben rechazarse y consultas que deben pasar."""
 
 import sqlite3
+import subprocess
+import sys
 import time
+from pathlib import Path
 
 import pytest
 
@@ -197,3 +200,77 @@ def test_modo_solo_lectura_es_la_ultima_capa(example_plant):
             conn.execute("DELETE FROM equipos")
     finally:
         conn.close()
+
+
+# --------------------------------------------------------------- memoria (fase 5, punto 0)
+
+# Pasan las tres capas (no escriben nada) pero, sin SQLITE_LIMIT_LENGTH, cada una reserva de
+# 1 a 2 GB de RAM. Con el límite deben fallar (o devolver NULL) rápido y sin pasar de unos MB.
+MEMORY_ATTACKS = [
+    "SELECT length(printf('%.*c', 1000000000, 'x'))",
+    "SELECT length(replace(replace(replace(printf('%.*c', 900000, 'x'), 'x', 'xxxxxxxxxx'),"
+    " 'x', 'xxxxxxxxxx'), 'x', 'xxxxxxxxxx'))",
+    "WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3000000)"
+    " SELECT length(group_concat(printf('%050d', n))) FROM r",
+    "SELECT length(concat(printf('%.*c', 600000, 'x'), printf('%.*c', 600000, 'y')))",
+    "SELECT substr(printf('%.*c', 1000000000, 'x'), 1, 5)",
+    "SELECT length(group_concat(descripcion || printf('%.*c', 200000, 'x'))) FROM ordenes_trabajo",
+]
+
+
+@pytest.mark.parametrize("sql", MEMORY_ATTACKS)
+def test_cadenas_gigantes_fallan_rapido(example_plant, sql):
+    start = time.monotonic()
+    try:
+        result = run_select(example_plant, sql, max_rows=10, timeout_s=3, max_chars=10_000)
+    except sqlite3.DataError as exc:
+        assert "bytes" in str(exc)  # el mensaje en español para el modelo
+    else:
+        # printf con ancho mayor al límite devuelve NULL en vez de error: también es seguro.
+        assert result.filas == [[None]]
+    assert time.monotonic() - start < 2
+
+
+def test_limites_de_sqlite_en_la_conexion(example_plant):
+    conn = open_guarded(example_plant, 3, max_bytes=500_000)
+    try:
+        assert conn.getlimit(sqlite3.SQLITE_LIMIT_LENGTH) == 500_000
+        assert conn.getlimit(sqlite3.SQLITE_LIMIT_SQL_LENGTH) == 20_000
+        assert conn.getlimit(sqlite3.SQLITE_LIMIT_COMPOUND_SELECT) == 50
+        assert conn.getlimit(sqlite3.SQLITE_LIMIT_EXPR_DEPTH) == 200
+        assert conn.getlimit(sqlite3.SQLITE_LIMIT_ATTACHED) == 0
+    finally:
+        conn.close()
+
+
+def test_union_de_demasiados_select_se_rechaza(example_plant):
+    sql = " UNION ALL ".join(f"SELECT {n}" for n in range(60))
+    with pytest.raises(sqlite3.Error):
+        run_select(example_plant, sql, max_rows=100, timeout_s=3, max_chars=10_000)
+
+
+MEMORY_PROBE = """
+import resource, sqlite3, sys
+from pathlib import Path
+from app.agent.sql_guard import run_select
+try:
+    run_select(Path(sys.argv[1]), sys.argv[2], max_rows=10, timeout_s=3, max_chars=10_000)
+except sqlite3.Error:
+    pass
+print(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024)  # Linux: KB -> MB
+"""
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="ru_maxrss en KB solo en Linux (corre en CI)")
+@pytest.mark.parametrize("sql", MEMORY_ATTACKS[:3])
+def test_memoria_maxima_del_proceso(example_plant, sql):
+    """En un proceso aparte (para medir solo este ataque): el pico de RAM queda en decenas de MB.
+    Sin el límite, el mismo ataque pasa de 1,500 MB."""
+    output = subprocess.run(
+        [sys.executable, "-c", MEMORY_PROBE, str(example_plant), sql],
+        capture_output=True,
+        text=True,
+        check=True,
+        cwd=Path(__file__).resolve().parent.parent,
+    ).stdout
+    assert int(output.strip().splitlines()[-1]) < 200

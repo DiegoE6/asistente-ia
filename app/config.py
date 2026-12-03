@@ -76,6 +76,7 @@ class Settings(BaseSettings):
     sql_tiempo_max_s: float = 3.0
     sql_max_resultado_caracteres: int = 12000
     sql_max_intentos_fallidos: int = 2  # por pregunta
+    sql_max_bytes: int = 1_000_000  # tamaño máximo de una cadena o blob dentro de SQLite
 
     rag_max_caracteres: int = 1000  # de la pregunta
     rag_max_tokens: int = 2000

@@ -68,6 +68,7 @@ def query(params: QueryInput, context: ToolContext) -> ToolOutcome:
             max_rows=settings.sql_max_filas,
             timeout_s=settings.sql_tiempo_max_s,
             max_chars=settings.sql_max_resultado_caracteres,
+            max_bytes=settings.sql_max_bytes,
         )
     except (SqlRejected, sqlite3.Error) as exc:
         context.state.sql_failures += 1

@@ -65,6 +65,11 @@ class FakeManualRepository:
     def get_page(self, manual_id: UUID, numero_pagina: int) -> ManualPage | None:
         return self.pages.get((manual_id, numero_pagina))
 
+    def list_pages(self, manual_id: UUID) -> list[ManualPage]:
+        return [
+            p for (m, _), p in sorted(self.pages.items(), key=lambda kv: kv[0][1]) if m == manual_id
+        ]
+
     def pages_requiring_ocr(self, manual_id: UUID, limit: int) -> list[int]:
         pending = sorted(n for (m, n), p in self.pages.items() if m == manual_id and p.requiere_ocr)
         return pending[:limit]

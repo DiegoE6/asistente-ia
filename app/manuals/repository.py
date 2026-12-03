@@ -92,6 +92,13 @@ class ManualRepository:
         ).fetchone()
         return ManualPage(**row) if row else None
 
+    def list_pages(self, manual_id: UUID) -> list[ManualPage]:
+        rows = self.conn.execute(
+            "select * from paginas_manual where manual_id = %s order by numero_pagina",
+            (manual_id,),
+        ).fetchall()
+        return [ManualPage(**row) for row in rows]
+
     def pages_requiring_ocr(self, manual_id: UUID, limit: int) -> list[int]:
         """Números de las páginas pendientes de OCR, en orden, hasta `limit`."""
         rows = self.conn.execute(

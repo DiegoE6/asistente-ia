@@ -11,6 +11,9 @@ dependencies = [
     "openpyxl>=3.1.5",
     "pymupdf>=2.2",
     "anthropic>=2.16.0",
+    "fastembed>=0.9.1",
+    "pgvector>=0.5.1",
+    "pymupdf4llm>=2.2",
 ]
 
 [dependency-groups]
@@ -33,5 +36,9 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 # Las pruebas live llaman a la API real y cuestan dinero: solo con `uv run pytest -m live`.
-addopts = "-m 'not live'"
-markers = ["live: llama a la API real de Anthropic (cuesta dinero)"]
+# Las integration necesitan Postgres levantado: `uv run pytest -m integration`.
+addopts = "-m 'not live and not integration'"
+markers = [
+    "live: llama a la API real de Anthropic (cuesta dinero)",
+    "integration: usa el Postgres real (docker compose up -d db)",
+]

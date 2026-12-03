@@ -23,13 +23,16 @@ services:
     environment:
       DATABASE_URL: postgresql://asistente:asistente@db:5432/asistente
       DATA_DIR: /app/data
+      EMBEDDINGS_CACHE_DIR: /app/.cache/modelos
     ports:
       - "8000:8000"
     volumes:
       - ./data:/app/data
+      - modelos:/app/.cache/modelos  # los modelos se descargan una vez
     depends_on:
       db:
         condition: service_healthy
 
 volumes:
   pgdata:
+  modelos:

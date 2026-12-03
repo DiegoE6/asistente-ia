@@ -5,6 +5,9 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 
+# Modelos de embeddings descargados (fastembed)
+.cache/
+
 # Secrets
 .env
 .env.*

@@ -7,6 +7,7 @@ mensaje claro en lugar de fallar a la mitad de una petición.
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -46,6 +47,23 @@ class Settings(BaseSettings):
     reporte_max_tokens: int = 2000
     ocr_max_paginas: int = 5
     ocr_max_tokens: int = 4000
+
+    # RAG sobre los manuales (fase 3). Los modelos corren local con fastembed y se descargan
+    # la primera vez a embeddings_cache_dir (fuera de git).
+    embeddings_cache_dir: Path = Path(".cache/modelos")
+    # Cambiar a un modelo de otra dimensión requiere una migración (columna vector(768)).
+    embeddings_modelo: str = "jinaai/jina-embeddings-v2-base-es"
+    reranker_modelo: str = "BAAI/bge-reranker-v2-m3-int8"
+    rag_top_k: int = 5  # fragmentos finales
+    rag_candidatos: int = 20  # cuántos trae cada búsqueda antes de fusionar y reordenar
+    rag_modo: Literal["vector", "texto", "hibrido"] = "hibrido"
+    rag_rerank: bool = True
+    # Si el mejor fragmento queda debajo, no se llama a Claude. Se compara con la sigmoide del
+    # puntaje del reranker (0 a 1) o, sin rerank, con la similitud coseno del mejor fragmento.
+    rag_umbral: float = 0.05
+    rag_umbral_vector: float = 0.35
+    rag_max_caracteres: int = 1000  # de la pregunta
+    rag_max_tokens: int = 2000
 
     @field_validator("anthropic_api_key", mode="before")
     @classmethod

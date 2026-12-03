@@ -33,6 +33,18 @@ services:
       db:
         condition: service_healthy
 
+  # Interfaz web (opcional): docker compose --profile web up --build
+  web:
+    profiles: ["web"]
+    build:
+      context: ./web
+      args:
+        API_URL: http://api:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
 volumes:
   pgdata:
   modelos:

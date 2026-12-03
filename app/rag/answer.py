@@ -57,7 +57,7 @@ def _no_usage(model: str) -> Uso:
     return Uso(modelo=model, tokens_entrada=0, tokens_salida=0, costo_usd=0.0)
 
 
-def _search_block(fragment: Fragment) -> dict:
+def search_block(fragment: Fragment) -> dict:
     """Un fragmento como bloque `search_result`: así va delimitado y separado de la pregunta."""
     label = fragment.equipo_modelo or fragment.manual
     title = f"{label} · pág. {fragment.pagina}"
@@ -145,7 +145,7 @@ def ask(
             uso=_no_usage(model),
         )
 
-    content = [_search_block(f) for f in found.resultados]
+    content = [search_block(f) for f in found.resultados]
     content.append({"type": "text", "text": f"<pregunta>\n{question}\n</pregunta>"})
     try:
         response = client.messages.create(

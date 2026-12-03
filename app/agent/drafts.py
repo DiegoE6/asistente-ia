@@ -1,0 +1,91 @@
+"""Órdenes de trabajo en borrador (human-in-the-loop).
+
+El agente solo puede crearlas. Confirmar o descartar es una acción de una persona (endpoints
+de `app/routers/drafts.py`) y solo cambia el estado aquí, en Postgres: no se escribe en la base
+de la planta. Integrar con un CMMS real queda fuera del alcance del proyecto.
+"""
+
+from datetime import datetime
+from typing import Literal
+from uuid import UUID
+
+import psycopg
+from pydantic import BaseModel
+
+Estado = Literal["borrador", "confirmada", "descartada"]
+
+
+class DraftOrder(BaseModel):
+    id: UUID
+    conversacion_id: UUID | None
+    fuente_id: UUID | None
+    equipo_codigo: str
+    equipo_verificado: bool
+    tipo: Literal["correctiva", "preventiva", "predictiva"]
+    descripcion: str
+    prioridad: Literal["baja", "media", "alta", "critica"]
+    codigo_alarma: str | None
+    justificacion: str
+    estado: Estado
+    creado_en: datetime
+    resuelto_en: datetime | None
+    resuelto_por: str | None
+
+
+class DraftRepository:
+    def __init__(self, conn: psycopg.Connection) -> None:
+        self.conn = conn
+
+    def create(
+        self,
+        *,
+        conversacion_id: UUID | None,
+        fuente_id: UUID | None,
+        equipo_codigo: str,
+        equipo_verificado: bool,
+        tipo: str,
+        descripcion: str,
+        prioridad: str,
+        codigo_alarma: str | None,
+        justificacion: str,
+    ) -> DraftOrder:
+        row = self.conn.execute(
+            "insert into ordenes_borrador (conversacion_id, fuente_id, equipo_codigo,"
+            " equipo_verificado, tipo, descripcion, prioridad, codigo_alarma, justificacion)"
+            " values (%s, %s, %s, %s, %s, %s, %s, %s, %s) returning *",
+            (
+                conversacion_id,
+                fuente_id,
+                equipo_codigo,
+                equipo_verificado,
+                tipo,
+                descripcion,
+                prioridad,
+                codigo_alarma,
+                justificacion,
+            ),
+        ).fetchone()
+        return DraftOrder(**row)
+
+    def get(self, draft_id: UUID) -> DraftOrder | None:
+        row = self.conn.execute(
+            "select * from ordenes_borrador where id = %s", (draft_id,)
+        ).fetchone()
+        return DraftOrder(**row) if row else None
+
+    def list(self, estado: Estado | None = None, limit: int = 100) -> list[DraftOrder]:
+        rows = self.conn.execute(
+            "select * from ordenes_borrador where %s::text is null or estado = %s"
+            " order by creado_en desc limit %s",
+            (estado, estado, limit),
+        ).fetchall()
+        return [DraftOrder(**row) for row in rows]
+
+    def resolve(self, draft_id: UUID, estado: Estado, resuelto_por: str) -> DraftOrder | None:
+        """Confirma o descarta. Solo si sigue en borrador; si no, devuelve None."""
+        row = self.conn.execute(
+            "update ordenes_borrador set estado = %s, resuelto_en = now(), resuelto_por = %s"
+            " where id = %s and estado = 'borrador' returning *",
+            (estado, resuelto_por, draft_id),
+        ).fetchone()
+        return DraftOrder(**row) if row else None

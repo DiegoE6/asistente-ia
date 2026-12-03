@@ -1,6 +1,6 @@
 # asistente-ia
 
-> 🚧 En construcción — fase 0 de 12. Plan completo en [docs/00-plan-general.md](docs/00-plan-general.md).
+> 🚧 En construcción — fase 5 de 13. Plan completo en [docs/00-plan-general.md](docs/00-plan-general.md).
 
 **Copiloto de mantenimiento industrial con IA.** Un técnico pregunta *"la extrusora EX-03 marca
 la alarma E-214, ¿qué reviso?"* y el asistente responde citando el manual del equipo y la

@@ -52,13 +52,14 @@ Cada fase cubre conceptos que piden las vacantes (columna "Cubre").
 | 3 | ✅ RAG sobre manuales | Extracción de PDF, chunking, embeddings multilingües, búsqueda híbrida (vectorial + texto), reranking, respuesta con cita (manual y página) | RAG, embeddings, vector DB, semantic search, reranking |
 | 4 | ✅ Agente con herramientas | Tool calling con el SDK de Anthropic: `buscar_manual`, `consultar_historial` (text-to-SQL solo lectura), `crear_borrador_orden` con confirmación humana; guardrails y defensa contra prompt injection (texto malicioso dentro de un manual o una pregunta); memoria de conversación | Agentes, function calling, guardrails, seguridad de LLMs, human-in-the-loop, contexto y memoria |
 | 5 | ✅ Multi-agente | Grafo con LangGraph en `/v2/agente`: router con salida estructurada, sub-agentes del manual y del historial en paralelo, síntesis con cita, agente de órdenes con aprobación humana (`interrupt` + checkpointer en Postgres), presupuesto por pregunta y revisión de salida en código | LangGraph/LangChain, multi-agent orchestration |
-| 6 | Evals | Golden dataset de preguntas con respuesta esperada; recall de RAG, exactitud de SQL, herramienta correcta, LLM-as-judge, tasa de falsas alarmas; set de red teaming (jailbreaks, intentos de modificar datos); corren en CI | Evals, regression testing, golden datasets, red teaming |
-| 7 | Observabilidad y costo | Trazas por petición (Langfuse en Docker), tokens, costo, latencia, feedback 👍👎, prompt caching, inference routing (Haiku para lo simple, Sonnet para lo complejo), audit trail de cada acción | Tracing, monitoring, LLMOps, optimización de costo y latencia |
-| 8 | Servidor MCP | Exponer `buscar_manual` y `consultar_historial` como servidor MCP para usarlos desde Claude Desktop o Claude Code | MCP |
-| 9 | Integraciones | Webhook que recibe alarmas simuladas y genera un diagnóstico y un borrador de orden; webhook saliente de notificación; API keys, rate limit y versionado | Webhooks, API design, auth, rate limits |
-| 10 | Frontend y deploy | App en Next.js: chat con citas, confirmación de órdenes, feedback; deploy en la nube (AWS o Azure, capa gratuita) con infraestructura reproducible | Full stack, React/Next.js, cloud |
-| 11 | Mantenimiento predictivo | Datos de sensores simulados (vibración, temperatura, horas); modelo con Pandas y Scikit-learn que estima riesgo de falla por equipo; el agente lo usa como herramienta (`riesgo_de_falla`) | ML clásico, Pandas, NumPy, Scikit-learn |
-| 12 | Portafolio | README en inglés y español, diagrama, resultados de evals, video demo y documento de IA responsable (limitaciones conocidas) | Documentación, responsible AI |
+| 6 | Frontend | App en Next.js (`web/`): chat con el agente v1/v2 en streaming, recorrido de herramientas y nodos, citas que abren la página del manual, aprobación de órdenes, bandeja de órdenes, fuentes y manuales; pensada también para celular | Full stack, React/Next.js, UX de IA |
+| 7 | Evals | Golden dataset de preguntas con respuesta esperada; recall de RAG, exactitud de SQL, herramienta correcta, LLM-as-judge calibrado, tasa de falsas alarmas; set de red teaming (jailbreaks, intentos de modificar datos); umbrales de regresión | Evals, regression testing, golden datasets, red teaming |
+| 8 | Observabilidad y costo | Trazas por petición (Langfuse en Docker), tokens, costo, latencia, feedback 👍👎, prompt caching, inference routing (Haiku para lo simple, Sonnet para lo complejo), audit trail de cada acción | Tracing, monitoring, LLMOps, optimización de costo y latencia |
+| 9 | Servidor MCP | Exponer `buscar_manual` y `consultar_historial` como servidor MCP para usarlos desde Claude Desktop o Claude Code | MCP |
+| 10 | Integraciones | Webhook que recibe alarmas simuladas y genera un diagnóstico y un borrador de orden; webhook saliente de notificación; API keys, rate limit y versionado | Webhooks, API design, auth, rate limits |
+| 11 | Deploy | Deploy en la nube (AWS o Azure, capa gratuita) con infraestructura reproducible, autenticación y federación de identidades en lugar de claves guardadas | Cloud, DevOps, seguridad |
+| 12 | Mantenimiento predictivo | Datos de sensores simulados (vibración, temperatura, horas); modelo con Pandas y Scikit-learn que estima riesgo de falla por equipo; el agente lo usa como herramienta (`riesgo_de_falla`) | ML clásico, Pandas, NumPy, Scikit-learn |
+| 13 | Portafolio | README en inglés y español, diagrama, resultados de evals, video demo y documento de IA responsable (limitaciones conocidas) | Documentación, responsible AI |
 
 Extras opcionales (deseables en varias vacantes de EE. UU.):
 
@@ -68,6 +69,10 @@ Extras opcionales (deseables en varias vacantes de EE. UU.):
 - **Claude vía AWS Bedrock** como proveedor alterno, para mostrar el uso de una plataforma cloud de IA.
 
 ## Decisiones
+
+- **El frontend se adelantó a la fase 6** (antes era la 10) para poder ver y probar el producto
+  completo antes de medirlo con evals. Las fases siguientes se recorrieron un número; las notas
+  de las fases 1-5 que mencionan "fase 6 (evals)" se refieren a la que ahora es la 7.
 
 - **uv** para dependencias: un comando instala todo y `uv.lock` fija versiones en todos lados.
 - **SDK de Anthropic primero, LangGraph después**: en la fase 4 el agente se hace a mano para

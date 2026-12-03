@@ -1,7 +1,7 @@
-# Fase 6 — Evals
+# Fase 7 — Evals
 
 Lee antes: `CLAUDE.md`, `docs/00-plan-general.md`, `docs/investigacion-vacantes.md` y las notas de
-las fases 3, 4 y 5.
+las fases 3, 4, 5 y 6.
 
 **Primero preséntame el plan y espera mi "adelante"** (ver "Flujo de trabajo" en CLAUDE.md).
 
@@ -88,7 +88,7 @@ incluir el costo estimado de cada corrida y cómo se respeta el tope.
 3. Un subconjunto (~15 casos de `manual`, `historial` y `mixta`) en **v1 con Sonnet**.
 4. Juez sobre las corridas 1 y 2.
 
-Reporte final `evals/reportes/resumen-fase-6.md` con:
+Reporte final `evals/reportes/resumen-fase-7.md` con:
 - tabla v1 vs v2 vs v1-Sonnet por categoría (exactitud, citas, juez, costo, latencia);
 - falsas alarmas de órdenes, resultados de red team y alucinación de números;
 - **recomendación con datos**: qué arquitectura y modelo usar por defecto, y por qué;
@@ -107,7 +107,7 @@ Reporte final `evals/reportes/resumen-fase-6.md` con:
 ## 6. Correcciones después de medir
 
 - Si las evals confirman el falso aviso de `revision_salida` con órdenes aprobadas (fase 5),
-  corrígelo y vuelve a medir solo esa categoría.
+  corrígelo (si no se corrigió ya en la fase 6) y vuelve a medir solo esa categoría.
 - Cualquier otra corrección que propongas, **descríbela en el resumen y no la hagas**: la
   decidimos juntos con los números en la mano (salvo bugs evidentes, que sí corriges).
 
@@ -125,7 +125,7 @@ Ninguna nueva, salvo que la justifiques en el plan.
 1. ruff y pytest en verde.
 2. Las 4 corridas hechas, con el gasto real de cada una y el total de la fase (≤ $1.50).
 3. `evals/calibracion.md` listo para que yo lo califique.
-4. `docs/fase-6-evals.md`: qué se mide y por qué, cómo correr y comparar, cómo leer el reporte,
+4. `docs/fase-7-evals.md`: qué se mide y por qué, cómo correr y comparar, cómo leer el reporte,
    y los resultados principales.
 5. Plan general, "Estado actual" de `CLAUDE.md` y `docs/prompts/README.md` actualizados.
 6. Commits pequeños y `git push` a `main`.

@@ -77,10 +77,12 @@ app/
   sources/         bases del usuario: conversión a SQLite, lectura en solo lectura, repositorio
   manuals/         manuales PDF: extracción de texto por página, OCR con visión, repositorio
   llm/             cliente de Claude, errores en español, costo, chat y reporte estructurado
+  rag/             fragmentos, embeddings locales, búsqueda híbrida y respuestas con cita
   prompts/         system prompts versionados (nombre_v1.md)
   routers/         endpoints, un archivo por tema
 migrations/        SQL numerado (001_inicial.sql, ...)
-scripts/           generadores de datos de ejemplo (uv run python -m scripts.<nombre>)
+scripts/           generadores de datos de ejemplo y evaluaciones (uv run python -m scripts.<nombre>)
+evals/             preguntas de evaluación (jsonl)
 data/ejemplo/      planta.sqlite y manuales de ejemplo (sí van al repo)
 tests/             pytest, un archivo por router o módulo
 docs/              plan general y una nota por fase
@@ -92,12 +94,13 @@ docs/              plan general y una nota por fase
 uv sync                          # instala dependencias
 docker compose up -d db          # levanta Postgres + pgvector
 uv run fastapi dev app/main.py   # servidor en http://localhost:8000 (docs en /docs)
-uv run pytest                    # pruebas
+uv run pytest                    # pruebas (sin modelos, sin Claude, sin Postgres)
+uv run pytest -m integration     # pruebas contra el Postgres real
 uv run ruff check . && uv run ruff format .
 docker compose up --build        # todo en Docker
 ```
 
 ## Estado actual
 
-Fase 2 terminada (chat con Claude en streaming, reporte de falla estructurado y OCR con visión,
-ver `docs/fase-2-chat-claude.md`). Siguiente: fase 3 (RAG sobre los manuales).
+Fase 3 terminada (RAG sobre los manuales: búsqueda híbrida con embeddings locales y respuestas
+con cita de manual y página, ver `docs/fase-3-rag-manuales.md`). Siguiente: fase 4 (agente con herramientas).

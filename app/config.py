@@ -65,6 +65,18 @@ class Settings(BaseSettings):
     # la sigmoide del logit del reranker (0 a 1); sin rerank, la similitud coseno.
     rag_umbral: float = 0.00025
     rag_umbral_vector: float = 0.30
+    # Agente con herramientas (fase 4).
+    agente_max_iteraciones: int = 8  # llamadas a Claude por pregunta
+    agente_presupuesto_usd: float = 0.02  # por pregunta; si se pasa, el agente se detiene
+    agente_max_caracteres: int = 2000  # del mensaje del usuario
+    agente_max_tokens: int = 4000  # por llamada
+    agente_memoria_tokens: int = 30000  # historial estimado; arriba se recortan turnos viejos
+    # Consultas del agente al historial de la planta (solo lectura).
+    sql_max_filas: int = 200
+    sql_tiempo_max_s: float = 3.0
+    sql_max_resultado_caracteres: int = 12000
+    sql_max_intentos_fallidos: int = 2  # por pregunta
+
     rag_max_caracteres: int = 1000  # de la pregunta
     rag_max_tokens: int = 2000
 

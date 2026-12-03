@@ -51,11 +51,11 @@ def get_conversation_repository(
     return ConversationRepository(conn)
 
 
-def open_agent_store() -> AgentStore:
+def open_agent_store(url: str | None = None) -> AgentStore:
     """Conexión propia del agente, en autocommit. No es la de `get_db`: el stream SSE sigue
     corriendo después de que el endpoint regresa, y esa conexión podría cerrarse antes. La
     cierra `run_turn` al terminar."""
-    conn = connect(autocommit=True)
+    conn = connect(url, autocommit=True)
     return AgentStore(
         conversations=ConversationRepository(conn),
         drafts=DraftRepository(conn),

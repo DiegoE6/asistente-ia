@@ -20,3 +20,8 @@ data/*
 # Editor / sistema
 .DS_Store
 Thumbs.db
+
+# Skills de diseño para Claude Code (se instalan con `npx skills@latest install`, ver
+# skills-lock.json); el código es de terceros y no se sube.
+.agents/
+.claude/skills/

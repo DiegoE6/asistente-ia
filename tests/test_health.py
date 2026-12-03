@@ -14,6 +14,7 @@ def _settings(api_key: str | None) -> Settings:
 
 def test_health_con_base(monkeypatch):
     monkeypatch.setattr(health, "check_database", lambda: True)
+    monkeypatch.setattr(health, "index_status", lambda: "al día")
     monkeypatch.setattr(health, "get_settings", lambda: _settings("sk-ant-prueba"))
 
     response = client.get("/health")
@@ -24,6 +25,7 @@ def test_health_con_base(monkeypatch):
         "app": "asistente-ia",
         "database": "ok",
         "ia": "configurada",
+        "indice": "al día",
     }
 
 
@@ -37,6 +39,7 @@ def test_health_sin_base(monkeypatch):
     assert response.json()["status"] == "degradado"
     assert response.json()["database"] == "sin conexión"
     assert response.json()["ia"] == "sin clave"
+    assert response.json()["indice"] == "sin conexión"  # sin base no se consulta el índice
 
 
 def test_clave_vacia_cuenta_como_no_configurada():

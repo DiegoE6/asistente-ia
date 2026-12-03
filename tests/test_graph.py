@@ -462,3 +462,23 @@ def test_modelo_del_equipo_desde_la_base(example_plant, tmp_path):
     empty = tmp_path / "sin_equipos.sqlite"
     sqlite3.connect(empty).close()  # base subida sin tabla equipos: no hay pista, no truena
     assert equipment_model(empty, "EX-03") is None
+
+
+def test_ordenes_pendientes_de_aprobacion(graph_client, graph_llm):
+    _order_script(graph_llm)
+    paused = last(ask(graph_client, "Ábreme una OT para EX-03 por la E-214"), "uso")
+    conversation_id = paused["conversacion_id"]
+    graph_llm.script(router=[route(fuera_de_tema=True)])
+    other = last(ask(graph_client, "receta de enchiladas"), "uso")["conversacion_id"]
+
+    pending = graph_client.get("/v2/agente/pendientes").json()
+
+    # Solo la pausada: la otra conversación terminó su turno.
+    assert [p["conversacion_id"] for p in pending] == [conversation_id]
+    assert pending[0]["pregunta"] == "Ábreme una OT para EX-03 por la E-214"
+    assert pending[0]["propuesta"]["equipo_codigo"] == "EX-03"
+    filtered = graph_client.get(f"/v2/agente/pendientes?conversacion_id={other}").json()
+    assert filtered == []
+
+    resume(graph_client, conversation_id, aprobado=True, resuelto_por="Ana")
+    assert graph_client.get("/v2/agente/pendientes").json() == []

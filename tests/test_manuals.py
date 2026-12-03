@@ -88,3 +88,25 @@ def test_borrar_manual(client, settings):
     assert not (settings.data_dir / "manuales" / f"{manual_id}.pdf").exists()
     assert client.get("/v1/manuales").json() == []
     assert client.delete(f"/v1/manuales/{manual_id}").status_code == 404
+
+
+def test_imagen_de_pagina_con_cache_y_se_borra_con_el_manual(client, settings):
+    data = make_pdf(["Page one: specifications", "Page two"])
+    manual_id = client.post("/v1/manuales", files={"file": ("m.pdf", data)}).json()["id"]
+
+    response = client.get(f"/v1/manuales/{manual_id}/paginas/2/imagen")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/png"
+    assert response.content.startswith(b"\x89PNG")
+    assert "max-age" in response.headers["cache-control"]
+    cached = settings.data_dir / "cache" / "paginas" / manual_id / "2.png"
+    assert cached.exists()
+    # La segunda vez sale de la caché: si se borra el PDF, la imagen sigue disponible.
+    (settings.data_dir / "manuales" / f"{manual_id}.pdf").unlink()
+    assert client.get(f"/v1/manuales/{manual_id}/paginas/2/imagen").content == response.content
+    assert client.get(f"/v1/manuales/{manual_id}/paginas/1/imagen").status_code == 404
+    assert client.get(f"/v1/manuales/{manual_id}/paginas/3/imagen").status_code == 404
+
+    client.delete(f"/v1/manuales/{manual_id}")
+    assert not cached.parent.exists()

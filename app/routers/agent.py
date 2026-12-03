@@ -5,10 +5,11 @@ from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, Field
 
+from app.agent.conversations import ConversationSummary, Turn, build_turns, summary_from_row
 from app.agent.loop import AgentStore, AgentTurn, run_turn
 from app.agent.memory import StoredMessage
 from app.dependencies import (
@@ -160,3 +161,25 @@ def get_conversation(conversation_id: UUID, repo: ConversationRepoDep) -> Conver
     if conversation is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No existe esa conversación.")
     return ConversationView(**conversation.model_dump(), mensajes=repo.messages(conversation_id))
+
+
+@router.get("/conversaciones", response_model=list[ConversationSummary])
+def list_conversations(
+    repo: ConversationRepoDep,
+    limite: Annotated[int, Query(ge=1, le=100)] = 30,
+    desde: Annotated[int, Query(ge=0, description="Cuántas saltar (paginación)")] = 0,
+) -> list[ConversationSummary]:
+    """Conversaciones de /v1 y /v2, de la más reciente a la más vieja (por su último mensaje),
+    con su versión, su base y la primera pregunta. Para la barra lateral de la interfaz."""
+    return [summary_from_row(row) for row in repo.summaries(limite, desde)]
+
+
+@router.get("/conversaciones/{conversation_id}/turnos", response_model=list[Turn])
+def get_turns(conversation_id: UUID, repo: ConversationRepoDep) -> list[Turn]:
+    """Los turnos de una conversación en texto (pregunta, respuesta y costo), para reabrirla.
+
+    No incluye el recorrido de herramientas ni las citas de esos turnos.
+    """
+    if repo.get(conversation_id) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No existe esa conversación.")
+    return build_turns(repo.messages(conversation_id))

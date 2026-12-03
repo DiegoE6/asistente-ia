@@ -1,16 +1,19 @@
 """Endpoints de manuales de equipos (PDF): carga, OCR, búsqueda y preguntas con cita."""
 
 import logging
+import shutil
+from pathlib import Path
 from typing import Annotated
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Form, HTTPException, Query, UploadFile, status
+from fastapi.responses import FileResponse
 
 from app.config import Settings
 from app.dependencies import FragmentRepoDep, ManualRepoDep, SettingsDep
 from app.llm.client import LLMClientDep, resolve_model
 from app.manuals.extract import extract_pdf
-from app.manuals.ocr import OcrResult, run_ocr
+from app.manuals.ocr import OcrResult, render_page_png, run_ocr
 from app.manuals.repository import Manual, ManualPage, ManualRepository
 from app.rag.answer import AskRequest, AskResponse, ask
 from app.rag.embeddings import EmbedderDep, EmbedderLoaderDep, RerankerDep
@@ -24,6 +27,12 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1/manuales", tags=["manuales"])
 
 EXAMPLE_PREFIX = "ejemplo/"
+PAGE_IMAGE_MAX_AGE_S = 86_400  # el PDF de un manual no cambia: el navegador puede guardarla
+
+
+def page_cache_dir(settings: Settings, manual_id: UUID) -> Path:
+    """Carpeta de las imágenes ya renderizadas de un manual (fuera de git, dentro de DATA_DIR)."""
+    return settings.data_dir / "cache" / "paginas" / str(manual_id)
 
 
 def _get_or_404(repo: ManualRepoDep, manual_id: UUID) -> Manual:
@@ -110,6 +119,42 @@ def get_page(manual_id: UUID, numero_pagina: int, repo: ManualRepoDep) -> Manual
     return page
 
 
+@router.get(
+    "/{manual_id}/paginas/{numero_pagina}/imagen",
+    response_class=FileResponse,
+    responses={200: {"content": {"image/png": {}}}},
+)
+def get_page_image(
+    manual_id: UUID, numero_pagina: int, settings: SettingsDep, repo: ManualRepoDep
+) -> FileResponse:
+    """La página como imagen PNG (para ver la página citada). No usa Claude ($0).
+
+    La primera vez se renderiza con pymupdf y se guarda en `DATA_DIR/cache/paginas`; las
+    siguientes salen de ese archivo.
+    """
+    manual = _get_or_404(repo, manual_id)
+    if not 1 <= numero_pagina <= manual.num_paginas:
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND,
+            f"El manual tiene {manual.num_paginas} páginas; no existe la página {numero_pagina}.",
+        )
+    cached = page_cache_dir(settings, manual_id) / f"{numero_pagina}.png"
+    if not cached.exists():
+        pdf = settings.data_dir / manual.ruta_archivo
+        if not pdf.exists():
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "El PDF de este manual ya no existe.")
+        cached.parent.mkdir(parents=True, exist_ok=True)
+        # Se escribe a un temporal y se renombra: dos peticiones a la vez no dejan un PNG a medias.
+        partial = cached.with_suffix(f".{uuid4().hex}.tmp")
+        partial.write_bytes(render_page_png(pdf, numero_pagina))
+        partial.replace(cached)
+    return FileResponse(
+        cached,
+        media_type="image/png",
+        headers={"Cache-Control": f"public, max-age={PAGE_IMAGE_MAX_AGE_S}"},
+    )
+
+
 @router.post("/{manual_id}/ocr", response_model=OcrResult)
 def ocr_manual(
     manual_id: UUID,
@@ -192,5 +237,6 @@ def delete_manual(manual_id: UUID, settings: SettingsDep, repo: ManualRepoDep) -
     """
     manual = _get_or_404(repo, manual_id)
     repo.delete(manual_id)
+    shutil.rmtree(page_cache_dir(settings, manual_id), ignore_errors=True)
     if not manual.ruta_archivo.startswith(EXAMPLE_PREFIX):
         (settings.data_dir / manual.ruta_archivo).unlink(missing_ok=True)

@@ -214,3 +214,26 @@ def test_read_schema_limita_la_muestra(example_plant):
 
     assert len(tables["ordenes_trabajo"].muestra) == 2
     assert tables["ordenes_trabajo"].num_filas > 500
+
+
+def test_equipo_de_la_planta_para_el_chip(client, plant_source):
+    response = client.get(f"/v1/fuentes/{plant_source.id}/equipos/ex-03")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "codigo": "EX-03",
+        "nombre": "Extrusora de película 3",
+        "tipo": "Extrusora",
+        "modelo": "HX-90",
+        "linea": "Línea 2",
+        "area": "Extrusión",
+    }
+    assert client.get(f"/v1/fuentes/{plant_source.id}/equipos/XX-99").status_code == 404
+
+
+def test_equipo_en_base_sin_tabla_equipos(client):
+    source_id = _upload(client, "paros.csv", b"Equipo,Horas\nEX-01,3\n").json()["id"]
+
+    response = client.get(f"/v1/fuentes/{source_id}/equipos/EX-01")
+
+    assert response.status_code == 404

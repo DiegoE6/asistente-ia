@@ -7,6 +7,7 @@ from pydantic import BaseModel
 
 from app.dependencies import SettingsDep, SourceRepoDep
 from app.sources.convert import convert_to_sqlite, detect_format
+from app.sources.equipment import Equipment, find_equipment
 from app.sources.readonly import TableSchema, read_schema
 from app.sources.repository import Source
 from app.uploads import UploadError, read_upload
@@ -70,6 +71,21 @@ def get_schema(source_id: UUID, settings: SettingsDep, repo: SourceRepoDep) -> S
     if not path.exists():
         raise HTTPException(status.HTTP_404_NOT_FOUND, "El archivo de esta fuente ya no existe.")
     return SourceSchema(fuente_id=source.id, nombre=source.nombre, tablas=read_schema(path))
+
+
+@router.get("/{source_id}/equipos/{codigo}", response_model=Equipment)
+def get_equipment(
+    source_id: UUID, codigo: str, settings: SettingsDep, repo: SourceRepoDep
+) -> Equipment:
+    """Nombre, tipo, modelo, línea y área de un equipo, de la tabla `equipos` (solo lectura).
+
+    404 si no existe o si la base no tiene una tabla `equipos` con esas columnas.
+    """
+    source = _get_or_404(repo, source_id)
+    equipment = find_equipment(settings.data_dir / source.ruta_archivo, codigo)
+    if equipment is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"No encontré el equipo {codigo}.")
+    return equipment
 
 
 @router.delete("/{source_id}", status_code=status.HTTP_204_NO_CONTENT)

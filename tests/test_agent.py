@@ -1,6 +1,7 @@
 """El ciclo del agente con un Claude de guion: herramientas, límites, citas, memoria y errores."""
 
 import sqlite3
+from uuid import uuid4
 
 import anthropic
 import httpx2
@@ -458,3 +459,30 @@ def test_respuestas_sse_sin_buffer(agent_client, agent_llm):
     assert response.headers["content-type"].startswith("text/event-stream")
     assert response.headers["cache-control"] == "no-cache"
     assert response.headers["x-accel-buffering"] == "no"
+
+
+def test_lista_de_conversaciones_y_turnos(agent_client, agent_llm):
+    agent_llm.messages.script = [
+        reply(tool("consultar_historial", {"sql": COUNT_SQL, "proposito": "contar"})),
+        reply(text("EX-03 tuvo 26 correctivas.")),
+        reply(text("De nada.")),
+    ]
+    first = ask(agent_client, "¿Cuántas correctivas tuvo EX-03 en 2026?")
+    conversation_id = last(first, "uso")["conversacion_id"]
+    ask(agent_client, "Gracias", conversacion_id=conversation_id)
+
+    listed = agent_client.get("/v1/conversaciones").json()
+
+    assert [c["id"] for c in listed] == [conversation_id]
+    assert listed[0]["version"] == "v1"
+    # La pregunta es la del usuario, sin el bloque <contexto> que va antes en el mensaje.
+    assert listed[0]["primera_pregunta"] == "¿Cuántas correctivas tuvo EX-03 en 2026?"
+    turns = agent_client.get(f"/v1/conversaciones/{conversation_id}/turnos").json()
+    assert [(t["pregunta"], t["respuesta"]) for t in turns] == [
+        ("¿Cuántas correctivas tuvo EX-03 en 2026?", "EX-03 tuvo 26 correctivas."),
+        ("Gracias", "De nada."),
+    ]
+    assert turns[0]["uso"]["costo_usd"] > 0
+    assert agent_client.get("/v1/conversaciones?limite=1&desde=1").json() == []
+    missing = agent_client.get(f"/v1/conversaciones/{uuid4()}/turnos")
+    assert missing.status_code == 404

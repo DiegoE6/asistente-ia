@@ -167,6 +167,45 @@ class FakeConversationRepository:
         )
         return orden
 
+    def summaries(self, limit: int, offset: int) -> list[dict]:
+        rows = []
+        for conversation in self.items.values():
+            stored = self.stored[conversation.id]
+            users = [m for m in stored if m.rol == "user"]
+            if not users:
+                continue
+            rows.append(
+                {
+                    **conversation.model_dump(),
+                    "fuente_nombre": None,
+                    "actualizado_en": stored[-1].creado_en,
+                    "primer_mensaje": users[0].contenido,
+                }
+            )
+        rows.sort(key=lambda r: r["actualizado_en"], reverse=True)
+        return rows[offset : offset + limit]
+
+    def awaiting_answer(self, prompt_version, limit, conversation_id=None) -> list[dict]:
+        rows = []
+        for conversation in self.items.values():
+            stored = self.stored[conversation.id]
+            if conversation.prompt_version != prompt_version or not stored:
+                continue
+            if conversation_id is not None and conversation.id != conversation_id:
+                continue
+            if stored[-1].rol == "user":
+                rows.append(
+                    {
+                        "id": conversation.id,
+                        "fuente_id": conversation.fuente_id,
+                        "fuente_nombre": None,
+                        "ultimo_mensaje": stored[-1].contenido,
+                        "creado_en": stored[-1].creado_en,
+                    }
+                )
+        rows.sort(key=lambda r: r["creado_en"], reverse=True)
+        return rows[:limit]
+
 
 class FakeDraftRepository:
     def __init__(self) -> None:

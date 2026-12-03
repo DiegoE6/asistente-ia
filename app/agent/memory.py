@@ -95,6 +95,40 @@ class ConversationRepository:
         ).fetchone()
         return row["orden"]
 
+    def summaries(self, limit: int, offset: int) -> list[dict[str, Any]]:
+        """Conversaciones con al menos un mensaje, de la de actividad más reciente a la más
+        vieja: su base, su primer mensaje del usuario y cuándo fue el último mensaje."""
+        return self.conn.execute(
+            "select c.id, c.fuente_id, f.nombre as fuente_nombre, c.prompt_version, c.creado_en,"
+            "       ultimo.creado_en as actualizado_en, primero.contenido as primer_mensaje"
+            " from conversaciones c"
+            " left join fuentes_datos f on f.id = c.fuente_id"
+            " join lateral (select m.creado_en from mensajes m where m.conversacion_id = c.id"
+            "               order by m.orden desc limit 1) ultimo on true"
+            " join lateral (select m.contenido from mensajes m where m.conversacion_id = c.id"
+            "               and m.rol = 'user' order by m.orden limit 1) primero on true"
+            " order by ultimo.creado_en desc, c.id limit %s offset %s",
+            (limit, offset),
+        ).fetchall()
+
+    def awaiting_answer(
+        self, prompt_version: str, limit: int, conversation_id: UUID | None = None
+    ) -> list[dict[str, Any]]:
+        """Conversaciones cuyo último mensaje es del usuario: el turno no terminó. En v2 son
+        las candidatas a estar pausadas esperando aprobación (también un turno que falló)."""
+        return self.conn.execute(
+            "select c.id, c.fuente_id, f.nombre as fuente_nombre,"
+            "       ultimo.contenido as ultimo_mensaje, ultimo.creado_en"
+            " from conversaciones c"
+            " left join fuentes_datos f on f.id = c.fuente_id"
+            " join lateral (select m.rol, m.contenido, m.creado_en from mensajes m"
+            "               where m.conversacion_id = c.id order by m.orden desc limit 1)"
+            "      ultimo on ultimo.rol = 'user'"
+            " where c.prompt_version = %s and (%s::uuid is null or c.id = %s::uuid)"
+            " order by ultimo.creado_en desc limit %s",
+            (prompt_version, conversation_id, conversation_id, limit),
+        ).fetchall()
+
 
 # ---------------------------------------------------------------- historial para la API
 

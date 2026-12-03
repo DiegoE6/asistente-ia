@@ -4,14 +4,16 @@
 """
 
 from collections.abc import Iterator
-from typing import Annotated
+from datetime import datetime
+from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from langgraph.types import Command
 from pydantic import BaseModel, Field
 
+from app.agent.conversations import question_text
 from app.agent.tool_loop import Budget
 from app.dependencies import GraphResourcesFactoryDep, SettingsDep, SourceRepoDep
 from app.graph.build import mermaid
@@ -178,6 +180,56 @@ def resume(run: Annotated[GraphRun, Depends(_prepare_resume)]) -> Iterator[Serve
     409 si la conversación no tiene una orden esperando aprobación.
     """
     yield from run_graph(run)
+
+
+class PendingApproval(BaseModel):
+    conversacion_id: UUID
+    fuente_id: UUID | None
+    fuente_nombre: str | None
+    pregunta: str
+    creado_en: datetime
+    propuesta: dict[str, Any]
+
+
+PENDING_MAX = 50
+
+
+@router.get("/pendientes", response_model=list[PendingApproval])
+def pending_approvals(
+    open_resources: GraphResourcesFactoryDep,
+    conversacion_id: UUID | None = None,
+    limite: Annotated[int, Query(ge=1, le=PENDING_MAX)] = PENDING_MAX,
+) -> list[PendingApproval]:
+    """Órdenes propuestas por /v2 que esperan aprobación (el grafo está pausado).
+
+    Solo lectura. Primero un SQL elige las conversaciones cuyo último mensaje es del usuario
+    (el turno no terminó); luego el checkpointer confirma cuáles están pausadas y trae la
+    propuesta. No toma el candado de la conversación.
+    """
+    resources = open_resources()
+    try:
+        candidates = resources.store.conversations.awaiting_answer(
+            GRAPH_VERSION, limite, conversacion_id
+        )
+        graph = compile_graph(resources.checkpointer)
+        pending = []
+        for row in candidates:
+            interrupt = pending_interrupt(graph.get_state(thread_config(row["id"])))
+            if interrupt is None:
+                continue  # el turno falló o se cortó: no hay orden esperando
+            pending.append(
+                PendingApproval(
+                    conversacion_id=row["id"],
+                    fuente_id=row["fuente_id"],
+                    fuente_nombre=row["fuente_nombre"],
+                    pregunta=question_text(row["ultimo_mensaje"]),
+                    creado_en=row["creado_en"],
+                    propuesta=interrupt["propuesta"],
+                )
+            )
+        return pending
+    finally:
+        resources.close()
 
 
 @router.get("/grafo")

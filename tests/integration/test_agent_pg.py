@@ -113,3 +113,26 @@ def test_orden_resuelta_idempotente_con_comentario(conn):
         "select count(*) as n from ordenes_borrador where id = %s", (draft_id,)
     ).fetchone()
     assert count["n"] == 1
+
+
+def test_resumenes_y_turnos_sin_terminar(conn):
+    repo = ConversationRepository(conn)
+    finished = repo.create(None, "multiagente_v1")
+    repo.append(finished.id, "user", [{"type": "text", "text": "¿Correctivas de EX-03?"}])
+    repo.append(finished.id, "assistant", [{"type": "text", "text": "26."}], {"costo_usd": 0.001})
+    paused = repo.create(None, "multiagente_v1")
+    repo.append(paused.id, "user", [{"type": "text", "text": "Ábreme una OT"}])
+    empty = repo.create(None, "multiagente_v1")  # sin mensajes: no sale en la lista
+
+    rows = {row["id"]: row for row in repo.summaries(limit=1000, offset=0)}
+
+    assert finished.id in rows and paused.id in rows and empty.id not in rows
+    assert rows[finished.id]["primer_mensaje"][0]["text"] == "¿Correctivas de EX-03?"
+    assert rows[finished.id]["actualizado_en"] is not None
+    waiting = repo.awaiting_answer("multiagente_v1", limit=10, conversation_id=paused.id)
+    assert [row["id"] for row in waiting] == [paused.id]
+    assert waiting[0]["ultimo_mensaje"][0]["text"] == "Ábreme una OT"
+    assert repo.awaiting_answer("multiagente_v1", limit=10, conversation_id=finished.id) == []
+    assert repo.awaiting_answer("agente_v1", limit=10, conversation_id=paused.id) == []
+    all_waiting = {row["id"] for row in repo.awaiting_answer("multiagente_v1", limit=1000)}
+    assert paused.id in all_waiting and finished.id not in all_waiting

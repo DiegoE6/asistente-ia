@@ -249,19 +249,22 @@ def test_union_de_demasiados_select_se_rechaza(example_plant):
         run_select(example_plant, sql, max_rows=100, timeout_s=3, max_chars=10_000)
 
 
-MEMORY_PROBE = """
-import resource, sqlite3, sys
+# VmHWM es el pico de RAM de ESTE proceso (se reinicia con exec). No se usa ru_maxrss: en
+# Linux el hijo hereda el pico del padre (pytest, con todas sus librerías: ~500 MB).
+MEMORY_PROBE = r"""
+import re, sqlite3, sys
 from pathlib import Path
 from app.agent.sql_guard import run_select
 try:
     run_select(Path(sys.argv[1]), sys.argv[2], max_rows=10, timeout_s=3, max_chars=10_000)
 except sqlite3.Error:
     pass
-print(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024)  # Linux: KB -> MB
+status = Path("/proc/self/status").read_text()
+print(int(re.search(r"VmHWM:\s+(\d+) kB", status).group(1)) // 1024)
 """
 
 
-@pytest.mark.skipif(sys.platform != "linux", reason="ru_maxrss en KB solo en Linux (corre en CI)")
+@pytest.mark.skipif(sys.platform != "linux", reason="/proc/self/status solo en Linux (CI)")
 @pytest.mark.parametrize("sql", MEMORY_ATTACKS[:3])
 def test_memoria_maxima_del_proceso(example_plant, sql):
     """En un proceso aparte (para medir solo este ataque): el pico de RAM queda en decenas de MB.

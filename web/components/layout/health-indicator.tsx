@@ -94,7 +94,7 @@ export function HealthIndicator() {
       {open && (
         <div
           id="estado-sistema"
-          className="panel card-enter absolute right-0 top-11 z-40 w-72 p-3 text-sm shadow-[var(--shadow)]"
+          className="panel popover-enter absolute right-0 top-11 z-40 w-72 p-3 text-sm shadow-[var(--shadow)]"
         >
           <p className="mb-2 font-semibold">Estado del sistema</p>
           <dl className="space-y-1.5">

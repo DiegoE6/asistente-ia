@@ -15,7 +15,7 @@
   --grid: rgb(255 255 255 / 0.035);
   --text: #e4e9ee;
   --text-2: #a3afbb;
-  --muted: #8693a1;
+  --muted: #919dab;
   --amber: #f2a33a;
   --amber-hover: #f5b45a;
   --on-amber: #191e24;
@@ -43,7 +43,7 @@
   --amber-hover: #7d4700;
   --on-amber: #ffffff;
   --cyan: #0a6f84;
-  --ok: #1d7a45;
+  --ok: #1a7040;
   --fail: #b8332c;
   --warn: #7a5e00;
   --duo-dark: #1d2a33;
@@ -412,6 +412,18 @@
   .prose-answer td {
     font-variant-numeric: tabular-nums;
   }
+
+  /* Fragmento citado: más compacto, los títulos del manual al tamaño del texto. */
+  .prose-quote h1,
+  .prose-quote h2,
+  .prose-quote h3 {
+    margin-top: 0;
+    font-size: var(--text-sm);
+  }
+
+  .prose-quote table {
+    font-size: var(--text-xs);
+  }
 }
 
 /* ------------------------------------------------------------------ animaciones (solo CSS) */
@@ -451,6 +463,18 @@
   }
 }
 
+/* Popover anclado a su botón (estado del sistema): crece desde la esquina del botón, 150 ms. */
+.popover-enter {
+  transform-origin: top right;
+  transition:
+    opacity 150ms var(--ease-out),
+    transform 150ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
 /* Colapsar/expandir con grid-template-rows (anima la altura real sin medirla). */
 .expander {
   display: grid;
@@ -484,9 +508,12 @@
     visibility 250ms;
 }
 
+/* Cerrado queda oculto (visibility espera a que termine la salida): así no se asoma si cambia de
+   lado al pasar de escritorio a móvil. */
 .drawer[data-state="closed"] {
   transition-duration: 200ms;
   pointer-events: none;
+  visibility: hidden;
 }
 
 .drawer[data-side="right"][data-state="closed"] {
@@ -521,7 +548,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .trace-enter,
-  .card-enter {
+  .card-enter,
+  .popover-enter {
     transition: opacity 150ms ease;
     @starting-style {
       transform: none;

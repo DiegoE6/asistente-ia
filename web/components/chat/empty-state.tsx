@@ -32,7 +32,7 @@ export function EmptyState({ onPick, disabled }: { onPick: (question: string) =>
                 type="button"
                 disabled={disabled}
                 onClick={() => onPick(example.text)}
-                className="panel group flex h-full w-full items-stretch gap-3 overflow-hidden p-0 text-left transition-colors hover:border-amber/60 active:scale-[0.99] disabled:opacity-60"
+                className="panel group flex h-full w-full items-stretch gap-3 overflow-hidden p-0 text-left transition-[border-color,transform] duration-150 ease-[var(--ease-out)] hover:border-amber/60 active:scale-[0.98] disabled:opacity-60 motion-reduce:active:scale-100"
               >
                 <DuotonePhoto photo={photoForType(example.type)} sizes="96px" className="w-20 shrink-0 sm:w-24" decorative />
                 <span className="flex min-w-0 flex-col justify-center gap-0.5 py-2.5 pr-3">

@@ -3,11 +3,19 @@
 import { BookOpen, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 import { manualPageImageUrl } from "@/lib/api";
 import type { Citation } from "@/lib/types";
 
 const DESKTOP = "(min-width: 1024px)";
+
+/** Los fragmentos de los manuales vienen en Markdown (con tablas); dentro de las celdas traen
+ *  <br>, que react-markdown no interpreta como HTML, así que se cambian por espacios. */
+function quoteMarkdown(text: string): string {
+  return text.replace(/<br\s*\/?>/gi, " ");
+}
 
 function subscribe(onChange: () => void) {
   const query = window.matchMedia(DESKTOP);
@@ -81,7 +89,9 @@ export function CitationDrawer({ citation, onClose }: { citation: Citation | nul
               </button>
             </div>
             <div className="flex-1 space-y-4 overflow-y-auto p-4">
-              <blockquote className="border-l-2 border-cyan pl-3 text-sm leading-6 whitespace-pre-line">{c.texto_citado}</blockquote>
+              <blockquote className="prose-answer prose-quote border-l-2 border-cyan pl-3 text-sm leading-6">
+                <ReactMarkdown remarkPlugins={[remarkGfm]}>{quoteMarkdown(c.texto_citado)}</ReactMarkdown>
+              </blockquote>
               <figure className="space-y-1">
                 {/* La página renderizada por la API (PNG en caché de disco); su tamaño varía por manual. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}

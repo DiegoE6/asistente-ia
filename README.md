@@ -1,15 +1,20 @@
 # asistente-ia
 
-> 🚧 En construcción — fase 0 de 8. Plan completo en [docs/00-plan-general.md](docs/00-plan-general.md).
+> 🚧 En construcción — fase 0 de 11. Plan completo en [docs/00-plan-general.md](docs/00-plan-general.md).
 
-Sube la base de datos de tu negocio (SQLite, CSV o Excel) y hazle preguntas en español:
-*"¿qué producto se vendió más en octubre?"*, *"¿cuántos clientes no han comprado en 3 meses?"*.
-Un agente con **Claude** revisa el esquema, escribe una consulta SQL **de solo lectura**, la
-ejecuta y te explica el resultado mostrando la consulta que usó.
+**Copiloto de mantenimiento industrial con IA.** Un técnico pregunta *"la extrusora EX-03 marca
+la alarma E-214, ¿qué reviso?"* y el asistente responde citando el manual del equipo y la
+página, revisa el historial de fallas de esa máquina y puede dejar lista una orden de trabajo
+para que una persona la confirme.
+
+- **RAG** sobre manuales técnicos (en inglés) con respuestas en español y cita a la página.
+- **Agentes con tool calling** y orquestación multi-agente con **LangGraph**.
+- **Text-to-SQL de solo lectura** sobre el historial de la planta (tu base o la de ejemplo).
+- **Evals**, **observabilidad**, servidor **MCP** y **webhooks** para alarmas.
 
 ## Stack
 
-Python 3.12 · FastAPI · Anthropic SDK (Claude) · Postgres + pgvector · Docker · pytest · ruff · GitHub Actions
+Python 3.12 · FastAPI · Anthropic SDK (Claude) · LangGraph · Postgres + pgvector · Docker · pytest · ruff · GitHub Actions · Next.js (frontend)
 
 ## Cómo correrlo
 

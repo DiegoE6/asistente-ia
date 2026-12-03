@@ -1,64 +1,78 @@
-# Plan general — asistente-ia
+# Plan general — Copiloto de mantenimiento industrial
 
 ## Objetivo
 
-Subir una base de datos de cualquier negocio y hacerle preguntas en español. El asistente
-responde con datos reales, muestra la consulta SQL que usó y nunca modifica los datos.
+Un asistente para técnicos e ingenieros de mantenimiento de una planta. Responde en español
+(o inglés) usando tres fuentes:
 
-Además de ser útil, el proyecto demuestra los requisitos que más piden las vacantes de
-AI Engineer:
+1. **Manuales técnicos** de los equipos (PDF, casi siempre en inglés) → RAG con citas a la página.
+2. **Historial de la planta**: equipos, órdenes de trabajo, fallas, refacciones (base de datos)
+   → consultas SQL de solo lectura.
+3. **Acciones**: abrir una orden de trabajo en borrador, que una persona confirma antes de guardar.
 
-| Requisito | Dónde aparece |
-|---|---|
-| LLM APIs | SDK de Anthropic con respuestas en streaming (fase 2) |
-| Tool calling / agentes | Agente text-to-SQL con herramientas (fase 3) |
-| Prompt engineering | System prompt versionado y prompt caching (fases 2 y 6) |
-| RAG + embeddings | Búsqueda de tablas y glosario con pgvector (fase 4) |
-| Evals | Set de preguntas con respuesta esperada y métricas (fase 5) |
-| Observabilidad | Tokens, costo y latencia por petición (fase 6) |
-| Python + FastAPI | Todo el backend |
-| DevOps | Docker Compose, GitHub Actions y deploy (fases 0 y 7) |
+Ejemplos de preguntas:
+
+- "La extrusora EX-03 marca la alarma E-214, ¿qué reviso primero?"
+- "¿Cuántas veces ha fallado EX-03 este año y qué refacciones se le cambiaron?"
+- "¿Qué equipos tienen más horas de paro en el último trimestre?"
+- "Abre una orden para revisar el rodamiento del motor principal de EX-03."
+
+El usuario puede subir sus propios manuales y su propia base (SQLite, CSV o Excel) o usar la
+planta de ejemplo que trae el proyecto.
+
+Por qué este sector: Nuevo León es manufactura y nearshoring, y las vacantes de IA de la región
+(Clarios, Corning, Johnson Controls, Chemours) piden asistentes y agentes para ingeniería y
+operación. Ver `docs/investigacion-vacantes.md`.
 
 ## Arquitectura
 
 ```
-Navegador ──► FastAPI ──► Agente (Claude + herramientas)
-                 │              │
-                 │              ├─ listar_tablas / describir_tabla
-                 │              ├─ buscar_contexto (RAG en pgvector)
-                 │              └─ ejecutar_consulta (SQLite en modo solo lectura)
-                 │
-                 ├─ Postgres + pgvector: datasets, embeddings, bitácora de peticiones
-                 └─ DATA_DIR: un archivo SQLite por base subida
+Frontend (Next.js) ──► API FastAPI /v1 ──► Orquestador (LangGraph)
+                          │                    ├─ Agente de diagnóstico ─► buscar_manual (RAG)
+                          │                    ├─ Agente de historial ───► consultar_historial (SQL ro)
+                          │                    └─ Agente de órdenes ─────► crear_borrador_orden
+                          │                                                  └─ confirmación humana
+                          ├─ Webhook /v1/webhooks/alarmas ◄── alarma simulada (SCADA/PLC)
+                          ├─ Servidor MCP ──► mismas herramientas para Claude Desktop / Claude Code
+                          │
+                          ├─ Postgres + pgvector: manuales (chunks + embeddings), datos de la app,
+                          │                       trazas, feedback
+                          └─ DATA_DIR: bases del usuario en SQLite (abiertas en modo solo lectura)
 ```
 
 ## Fases
 
-- [x] **0. Arranque** — estructura, CLAUDE.md, uv, FastAPI con `/health`, Docker Compose
-      (API + Postgres/pgvector), ruff, pytest y CI.
-- [ ] **1. Carga de datos** — subir SQLite, CSV o Excel; convertir CSV/Excel a SQLite; guardar
-      en `DATA_DIR`; registrar el dataset en Postgres; endpoint para ver tablas, columnas y
-      filas de muestra.
-- [ ] **2. Chat con Claude** — endpoint `/chat` con streaming, system prompt versionado y
-      manejo de errores de la API.
-- [ ] **3. Agente text-to-SQL** — tool calling con `listar_tablas`, `describir_tabla` y
-      `ejecutar_consulta`; validación de solo lectura en dos capas; límite de filas y tiempo;
-      la respuesta incluye la consulta usada.
-- [ ] **4. RAG** — glosario del negocio editable y descripción de tablas; embeddings y búsqueda
-      en pgvector para mandar al modelo solo el contexto relevante en bases grandes.
-- [ ] **5. Evals** — base de ejemplo con preguntas y respuestas esperadas; mide exactitud del
-      resultado, uso correcto de herramientas y consultas bloqueadas; reporte comparando modelos.
-- [ ] **6. Observabilidad y costo** — bitácora por petición (tokens, costo, latencia,
-      herramientas); prompt caching del esquema; endpoint de métricas.
-- [ ] **7. Frontend, deploy y CI** — página de chat (subir base y preguntar) servida por
-      FastAPI; deploy en un servicio gratuito; CI completo.
-- [ ] **8. README de portafolio** — diagrama, decisiones, resultados de evals y demo.
+Cada fase cubre conceptos que piden las vacantes (columna "Cubre").
 
-## Decisiones iniciales
+| # | Fase | Qué se construye | Cubre |
+|---|---|---|---|
+| 0 | ✅ Arranque | Estructura, FastAPI `/health`, Docker Compose (API + Postgres/pgvector), uv, ruff, pytest, CI | Python, Docker, Git, CI/CD |
+| 1 | Datos de la planta | Planta de ejemplo (equipos, órdenes, fallas, refacciones, alarmas); carga de base propia (SQLite/CSV/Excel) y de manuales PDF; endpoint de esquema | SQL, Postgres, ingesta de datos |
+| 2 | Chat con Claude | `/v1/chat` con streaming, system prompt versionado, salidas estructuradas, manejo de errores y reintentos | LLM APIs, prompt engineering |
+| 3 | RAG sobre manuales | Extracción de PDF, chunking, embeddings multilingües, búsqueda híbrida (vectorial + texto), respuesta con cita (manual y página) | RAG, embeddings, vector DB |
+| 4 | Agente con herramientas | Tool calling con el SDK de Anthropic: `buscar_manual`, `consultar_historial` (text-to-SQL solo lectura), `crear_borrador_orden` con confirmación humana; guardrails; memoria de conversación | Agentes, function calling, guardrails, human-in-the-loop, contexto y memoria |
+| 5 | Multi-agente | Orquestador con LangGraph que reparte entre agentes de diagnóstico, historial y órdenes | LangGraph/LangChain, multi-agent orchestration |
+| 6 | Evals | Golden dataset de preguntas con respuesta esperada; recall de RAG, exactitud de SQL, herramienta correcta, LLM-as-judge, tasa de falsas alarmas; corren en CI | Evals, regression testing, golden datasets |
+| 7 | Observabilidad y costo | Trazas por petición (Langfuse en Docker), tokens, costo, latencia, feedback 👍👎, prompt caching, comparación Haiku vs Sonnet | Tracing, monitoring, optimización de costo y latencia |
+| 8 | Servidor MCP | Exponer `buscar_manual` y `consultar_historial` como servidor MCP para usarlos desde Claude Desktop o Claude Code | MCP |
+| 9 | Integraciones | Webhook que recibe alarmas simuladas y genera un diagnóstico y un borrador de orden; webhook saliente de notificación; API keys, rate limit y versionado | Webhooks, API design, auth, rate limits |
+| 10 | Frontend y deploy | App en Next.js: chat con citas, confirmación de órdenes, feedback; deploy en la nube (Azure o AWS, capa gratuita) | Full stack, React/Next.js, cloud |
+| 11 | Portafolio | README en inglés y español, diagrama, resultados de evals, video demo y documento de IA responsable (limitaciones conocidas) | Documentación, responsible AI |
 
-- **uv** en lugar de pip/venv a mano: un comando instala todo y el `uv.lock` fija versiones.
-- **SQLite para los datos del usuario**: un archivo por base, fácil de abrir en modo solo
-  lectura. CSV y Excel se convierten a SQLite al subirlos.
-- **Postgres + pgvector para la app**: guarda metadatos, embeddings y bitácora en un solo lugar.
-- **Haiku 5.5 por defecto** por costo; Sonnet 5.5 como opción para preguntas complejas y para
-  comparar en las evals.
+Extra opcional: **modo voz** para el técnico en piso (voz a texto → agente → texto a voz).
+
+## Decisiones
+
+- **uv** para dependencias: un comando instala todo y `uv.lock` fija versiones en todos lados.
+- **SDK de Anthropic primero, LangGraph después**: en la fase 4 el agente se hace a mano para
+  entender cómo funciona el ciclo de tool calling; en la fase 5 se usa LangGraph para orquestar
+  varios agentes, que es lo que piden las vacantes.
+- **Solo lectura sobre los datos de la planta**: el agente nunca modifica el historial. Las
+  órdenes nuevas se guardan como borrador en una tabla propia de la app y solo se confirman
+  con un clic de una persona.
+- **Embeddings multilingües locales**: los manuales están en inglés y las preguntas en español;
+  un modelo multilingüe encuentra el fragmento correcto sin traducir y sin costo por uso.
+- **Postgres + pgvector** para todo lo de la app (chunks, embeddings, órdenes en borrador,
+  trazas): una sola base, un solo contenedor.
+- **Haiku 5.5 por defecto** por costo; Sonnet 5.5 configurable y comparado en las evals.
+- **Datos de ejemplo ficticios** y manuales de dominio público o generados: nada confidencial.

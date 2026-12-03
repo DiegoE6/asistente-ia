@@ -1,11 +1,13 @@
 # asistente-ia
 
-Asistente que responde preguntas en español sobre **la base de datos que el usuario sube**
-(SQLite, CSV o Excel). Un agente con Claude revisa el esquema, escribe una consulta SQL de
-**solo lectura**, la ejecuta y explica el resultado mostrando la consulta que usó.
+**Copiloto de mantenimiento industrial.** Asistente para técnicos e ingenieros de planta que
+responde usando los **manuales de los equipos** (RAG con cita a la página), el **historial de la
+planta** (consultas SQL de solo lectura sobre la base que sube el usuario o la planta de ejemplo)
+y puede **abrir órdenes de trabajo en borrador** que una persona confirma.
 
-Es proyecto de portafolio para vacantes de AI Engineer: LLM APIs, tool calling, RAG, evals y
-observabilidad, en Python.
+Es proyecto de portafolio para vacantes de AI Engineer en Nuevo León y EE. UU.: LLM APIs,
+tool calling, RAG, multi-agente (LangGraph), evals, observabilidad, MCP y webhooks, en Python.
+Qué piden las vacantes: `docs/investigacion-vacantes.md`.
 
 ## Forma de trabajar
 
@@ -29,14 +31,20 @@ observabilidad, en Python.
 
 ## Reglas que no se rompen
 
-- **Solo lectura sobre los datos del usuario.** El agente nunca ejecuta INSERT, UPDATE, DELETE,
-  DDL ni PRAGMA que escriba. Se valida en dos capas: el SQL se revisa antes de ejecutarse y la
+- **Solo lectura sobre el historial de la planta.** El agente nunca ejecuta INSERT, UPDATE, DELETE,
+  DDL ni PRAGMA que escriba sobre esos datos. Las órdenes nuevas van a una tabla de borradores
+  de la app y solo se confirman con una acción explícita de una persona (human-in-the-loop).
+- Avisar en el resumen de cada fase cada INSERT, UPDATE o DELETE que se agregue al código,
+  aunque sea sobre tablas de la app.
+- La regla de solo lectura se valida en dos capas: el SQL se revisa antes de ejecutarse y la
   conexión SQLite se abre en modo `ro` (`file:...?mode=ro`). Si una capa falla, la otra lo detiene.
 - Toda consulta del agente lleva límite de filas y tiempo máximo.
 - Nada de secrets en el código ni en commits. `.env` está en `.gitignore`; `.env.example` lista
   las variables sin valores. La API key de Anthropic solo vive en `.env`.
-- No se manda al modelo más datos de los necesarios: esquema y filas de muestra limitadas.
-- Cada respuesta del asistente muestra la consulta SQL que usó.
+- No se manda al modelo más datos de los necesarios: esquema, filas de muestra y fragmentos
+  de manual limitados.
+- Cada respuesta muestra su fuente: la consulta SQL usada y/o el manual y la página citados.
+- Datos de ejemplo ficticios y manuales de dominio público o generados: nada confidencial.
 
 ## Estructura
 
@@ -63,4 +71,5 @@ docker compose up --build        # todo en Docker
 
 ## Estado actual
 
-Fase 0 terminada. Siguiente: fase 1 (carga de datos).
+Fase 0 terminada. Enfoque cambiado a mantenimiento industrial (ver plan). Siguiente: fase 1
+(datos de la planta).

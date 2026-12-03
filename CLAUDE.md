@@ -11,9 +11,13 @@ Qué piden las vacantes: `docs/investigacion-vacantes.md`.
 
 ## Flujo de trabajo (sin PRs)
 
-- Los prompts de cada fase están en `docs/prompts/`. Cuando te diga **"siguiente fase"** o
-  **"ejecuta la fase N"**, lee el archivo de esa fase y síguelo completo de principio a fin, sin
-  pedirme confirmación entre pasos (salvo lo que el propio prompt diga que debes preguntar).
+- Te paso el prompt de cada fase en el chat (y queda guardado en `docs/prompts/`).
+- **Primero el plan:** al recibir el prompt de una fase NO escribas código. Analiza el repo y
+  preséntame un plan: archivos que vas a crear o cambiar, decisiones técnicas con su porqué,
+  dependencias nuevas, cada INSERT/UPDATE/DELETE que vas a agregar, riesgos y dudas.
+  Espera a que te diga **"adelante"** (o te pase ajustes).
+- Con el "adelante", ejecuta la fase completa de principio a fin sin pedirme confirmación
+  entre pasos.
 - Se trabaja **directo en `main`**: no crees ramas ni PRs.
 - Haz commits pequeños por paso lógico, con mensaje en español que diga qué y por qué.
 - Antes de cada `git push`: `uv run ruff check .`, `uv run ruff format --check .` y

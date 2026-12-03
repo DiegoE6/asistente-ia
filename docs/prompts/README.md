@@ -4,10 +4,11 @@ Cada archivo es el prompt completo de una fase para Claude Code.
 
 ## Cómo se usa
 
-1. En VS Code, **Sync** (o Pull) para bajar el prompt nuevo.
-2. Abre Claude Code y escribe: **`siguiente fase`** (o `ejecuta la fase 1`).
-3. Claude Code lee el prompt, hace la fase, corre pruebas y sube los cambios a `main`.
-4. Al terminar te deja un resumen y la nota de la fase en `docs/fase-N-*.md`.
+1. Claude (en el chat) pasa el prompt de la fase; también queda guardado aquí.
+2. Se pega en Claude Code, que **primero presenta un plan** sin escribir código.
+3. El plan se revisa en el chat con Claude; luego se responde **"adelante"** (o con ajustes).
+4. Claude Code hace la fase, corre pruebas y sube los cambios a `main`.
+5. Al terminar deja un resumen y la nota de la fase en `docs/fase-N-*.md`.
 
 No hay PRs que aprobar. El CI de GitHub corre en cada push (pestaña **Actions**).
 
@@ -16,3 +17,4 @@ No hay PRs que aprobar. El CI de GitHub corre en cada push (pestaña **Actions**
 | Fase | Prompt | Estado |
 |---|---|---|
 | 1 | [fase-1-datos-planta.md](fase-1-datos-planta.md) | ✅ Terminada |
+| 2 | [fase-2-chat-claude.md](fase-2-chat-claude.md) | Pendiente |

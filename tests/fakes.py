@@ -65,6 +65,20 @@ class FakeManualRepository:
     def get_page(self, manual_id: UUID, numero_pagina: int) -> ManualPage | None:
         return self.pages.get((manual_id, numero_pagina))
 
+    def pages_requiring_ocr(self, manual_id: UUID, limit: int) -> list[int]:
+        pending = sorted(n for (m, n), p in self.pages.items() if m == manual_id and p.requiere_ocr)
+        return pending[:limit]
+
+    def save_ocr_text(self, manual_id: UUID, numero_pagina: int, texto: str) -> None:
+        page = self.pages[(manual_id, numero_pagina)]
+        self.pages[(manual_id, numero_pagina)] = page.model_copy(
+            update={"texto": texto, "requiere_ocr": False, "origen_texto": "ocr"}
+        )
+        pending = sum(1 for (m, _), p in self.pages.items() if m == manual_id and p.requiere_ocr)
+        self.items[manual_id] = self.items[manual_id].model_copy(
+            update={"paginas_sin_texto": pending}
+        )
+
     def delete(self, manual_id: UUID) -> None:
         self.items.pop(manual_id, None)
         self.pages = {k: v for k, v in self.pages.items() if k[0] != manual_id}

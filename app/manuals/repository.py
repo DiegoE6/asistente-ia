@@ -4,6 +4,7 @@ El repositorio recibe la conexión desde fuera; en las pruebas se reemplaza por 
 """
 
 from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
 import psycopg
@@ -29,6 +30,7 @@ class ManualPage(BaseModel):
     numero_pagina: int
     texto: str
     requiere_ocr: bool
+    origen_texto: Literal["pdf", "ocr"] = "pdf"  # 'ocr' = transcrito con la visión de Claude
 
 
 class ManualRepository:
@@ -89,6 +91,28 @@ class ManualRepository:
             (manual_id, numero_pagina),
         ).fetchone()
         return ManualPage(**row) if row else None
+
+    def pages_requiring_ocr(self, manual_id: UUID, limit: int) -> list[int]:
+        """Números de las páginas pendientes de OCR, en orden, hasta `limit`."""
+        rows = self.conn.execute(
+            "select numero_pagina from paginas_manual where manual_id = %s and requiere_ocr"
+            " order by numero_pagina limit %s",
+            (manual_id, limit),
+        ).fetchall()
+        return [row["numero_pagina"] for row in rows]
+
+    def save_ocr_text(self, manual_id: UUID, numero_pagina: int, texto: str) -> None:
+        """Guarda el texto transcrito y recalcula cuántas páginas siguen sin texto."""
+        self.conn.execute(
+            "update paginas_manual set texto = %s, requiere_ocr = false, origen_texto = 'ocr'"
+            " where manual_id = %s and numero_pagina = %s",
+            (texto, manual_id, numero_pagina),
+        )
+        self.conn.execute(
+            "update manuales set paginas_sin_texto = (select count(*) from paginas_manual"
+            " where manual_id = %s and requiere_ocr) where id = %s",
+            (manual_id, manual_id),
+        )
 
     def delete(self, manual_id: UUID) -> None:
         """Borra el manual; sus páginas se borran solas por el `on delete cascade`."""

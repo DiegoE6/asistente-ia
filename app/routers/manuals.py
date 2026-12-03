@@ -3,10 +3,12 @@
 from typing import Annotated
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Form, HTTPException, Query, UploadFile, status
 
 from app.dependencies import ManualRepoDep, SettingsDep
+from app.llm.client import LLMClientDep, resolve_model
 from app.manuals.extract import extract_pdf
+from app.manuals.ocr import OcrResult, run_ocr
 from app.manuals.repository import Manual, ManualPage
 from app.uploads import UploadError, read_upload
 
@@ -76,6 +78,26 @@ def get_page(manual_id: UUID, numero_pagina: int, repo: ManualRepoDep) -> Manual
             f"El manual tiene {manual.num_paginas} páginas; no existe la página {numero_pagina}.",
         )
     return page
+
+
+@router.post("/{manual_id}/ocr", response_model=OcrResult)
+def ocr_manual(
+    manual_id: UUID,
+    settings: SettingsDep,
+    repo: ManualRepoDep,
+    client: LLMClientDep,
+    limite: Annotated[int | None, Query(ge=1, description="Páginas a procesar")] = None,
+    modelo: str | None = None,
+) -> OcrResult:
+    """Transcribe con la visión de Claude las páginas marcadas con `requiere_ocr`.
+
+    Procesa como máximo `OCR_MAX_PAGINAS` páginas por llamada (default 5); si quedan más,
+    vuelve a llamar. Devuelve las páginas procesadas, las pendientes y el costo total.
+    """
+    manual = _get_or_404(repo, manual_id)
+    model = resolve_model(settings, modelo)
+    limit = min(limite or settings.ocr_max_paginas, settings.ocr_max_paginas)
+    return run_ocr(client, settings, repo, manual, model, limit)
 
 
 @router.delete("/{manual_id}", status_code=status.HTTP_204_NO_CONTENT)

@@ -79,6 +79,8 @@ app/
   llm/             cliente de Claude, errores en español, costo, chat y reporte estructurado
   rag/             fragmentos, embeddings locales, búsqueda híbrida y respuestas con cita
   agent/           ciclo del agente, herramientas, SQL de solo lectura, memoria y borradores
+  graph/           grafo multi-agente (LangGraph): estado, router, sub-agentes, síntesis,
+                   aprobación, revisión de salida y checkpointer
   prompts/         system prompts versionados (nombre_v1.md)
   routers/         endpoints, un archivo por tema
 migrations/        SQL numerado (001_inicial.sql, ...)
@@ -103,6 +105,7 @@ docker compose up --build        # todo en Docker
 
 ## Estado actual
 
-Fase 4 terminada (agente con herramientas: `POST /v1/agente` con manuales, historial en SQL de
-solo lectura en tres capas, memoria y órdenes en borrador con confirmación humana, ver
-`docs/fase-4-agente.md`). Siguiente: fase 5 (multi-agente con LangGraph).
+Fase 5 terminada (multi-agente con LangGraph: `POST /v2/agente` con router, sub-agentes del
+manual y del historial en paralelo, síntesis con cita, órdenes con aprobación humana por
+`interrupt` + checkpointer en Postgres y revisión de salida; `/v1/agente` sigue igual, ver
+`docs/fase-5-multi-agente.md`). Siguiente: fase 6 (evals).

@@ -10,8 +10,9 @@ __pycache__/
 .env.*
 !.env.example
 
-# Bases subidas por el usuario
-data/
+# Archivos subidos por el usuario (los de data/ejemplo sí se suben)
+data/*
+!data/ejemplo/
 
 # Editor / sistema
 .DS_Store

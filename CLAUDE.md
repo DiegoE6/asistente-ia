@@ -9,6 +9,19 @@ Es proyecto de portafolio para vacantes de AI Engineer en Nuevo León y EE. UU.:
 tool calling, RAG, multi-agente (LangGraph), evals, observabilidad, MCP y webhooks, en Python.
 Qué piden las vacantes: `docs/investigacion-vacantes.md`.
 
+## Flujo de trabajo (sin PRs)
+
+- Los prompts de cada fase están en `docs/prompts/`. Cuando te diga **"siguiente fase"** o
+  **"ejecuta la fase N"**, lee el archivo de esa fase y síguelo completo de principio a fin, sin
+  pedirme confirmación entre pasos (salvo lo que el propio prompt diga que debes preguntar).
+- Se trabaja **directo en `main`**: no crees ramas ni PRs.
+- Haz commits pequeños por paso lógico, con mensaje en español que diga qué y por qué.
+- Antes de cada `git push`: `uv run ruff check .`, `uv run ruff format --check .` y
+  `uv run pytest` deben pasar. Si algo falla, arréglalo antes de subir; nunca subas código roto.
+- Nunca uses `--force`, `reset --hard` ni reescribas historial.
+- Si el CI de GitHub falla después de un push, arréglalo en el siguiente commit.
+- Nunca leas ni edites `.env`. Si falta una variable, dime cuál y para qué.
+
 ## Forma de trabajar
 
 - Responde, comenta y documenta en español. Nombres de variables, funciones y archivos en inglés.
@@ -16,7 +29,8 @@ Qué piden las vacantes: `docs/investigacion-vacantes.md`.
   fases ni agregar funciones fuera del plan sin que yo lo pida.
 - Al cerrar cada fase, documentarla en `docs/fase-N-nombre.md`: qué se hizo, decisiones y cómo probarlo.
 - Al depurar, cambios mínimos: solo lo estrictamente necesario. No refactorices de paso.
-- No agregues dependencias sin decirlo y justificarlo.
+- Solo agrega las dependencias que el prompt de la fase permite; cualquier otra, justifícala en
+  el resumen final.
 - Estoy aprendiendo Python: cuando uses algo que no sea básico, explícalo en 2-3 líneas.
 - Antes de hacer commit: `uv run ruff check .`, `uv run ruff format --check .` y `uv run pytest`.
 

@@ -47,8 +47,8 @@ Cada fase cubre conceptos que piden las vacantes (columna "Cubre").
 | # | Fase | Qué se construye | Cubre |
 |---|---|---|---|
 | 0 | ✅ Arranque | Estructura, FastAPI `/health`, Docker Compose (API + Postgres/pgvector), uv, ruff, pytest, CI | Python, Docker, Git, CI/CD |
-| 1 | Datos de la planta | Planta de ejemplo (equipos, órdenes, fallas, refacciones, alarmas); carga de base propia (SQLite/CSV/Excel) y de manuales PDF, incluidos escaneados (OCR); endpoint de esquema | SQL, Postgres, ingesta de datos, document intelligence |
-| 2 | Chat con Claude | `/v1/chat` con streaming, system prompt versionado, salidas estructuradas, manejo de errores y reintentos | LLM APIs, prompt engineering |
+| 1 | Datos de la planta | Planta de ejemplo (equipos, órdenes, fallas, refacciones, alarmas); carga de base propia (SQLite/CSV/Excel) y de manuales PDF con texto por página; las páginas escaneadas se marcan para OCR (se procesan con la visión de Claude en la fase 2); endpoint de esquema | SQL, Postgres, ingesta de datos, document intelligence |
+| 2 | Chat con Claude | `/v1/chat` con streaming, system prompt versionado, salidas estructuradas, OCR de páginas escaneadas con visión, manejo de errores y reintentos | LLM APIs, prompt engineering, structured outputs, document intelligence |
 | 3 | RAG sobre manuales | Extracción de PDF, chunking, embeddings multilingües, búsqueda híbrida (vectorial + texto), reranking, respuesta con cita (manual y página) | RAG, embeddings, vector DB, semantic search, reranking |
 | 4 | Agente con herramientas | Tool calling con el SDK de Anthropic: `buscar_manual`, `consultar_historial` (text-to-SQL solo lectura), `crear_borrador_orden` con confirmación humana; guardrails y defensa contra prompt injection (texto malicioso dentro de un manual o una pregunta); memoria de conversación | Agentes, function calling, guardrails, seguridad de LLMs, human-in-the-loop, contexto y memoria |
 | 5 | Multi-agente | Orquestador con LangGraph que reparte entre agentes de diagnóstico, historial y órdenes | LangGraph/LangChain, multi-agent orchestration |

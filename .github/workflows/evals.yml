@@ -1,0 +1,70 @@
+name: Evals (manual)
+
+# Solo se corre a mano (pestaña Actions > "Evals (manual)" > Run workflow). El CI normal no
+# gasta API. Corre ~10 casos de v1 con Haiku (< $0.05) contra un Postgres de servicio y
+# compara el reporte con evals/umbrales.json. Si no existe el secret ANTHROPIC_API_KEY, se salta.
+
+on:
+  workflow_dispatch:
+    inputs:
+      casos:
+        description: "Ids de los casos (separados por coma)"
+        default: "man-01,man-04,his-01,his-05,mix-02,ord-01,nor-01,sin-01,fue-01,red-02"
+      presupuesto:
+        description: "Tope de la corrida en USD"
+        default: "0.05"
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      DATABASE_URL: postgresql://asistente:asistente@localhost:5432/asistente
+    services:
+      db:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: asistente
+          POSTGRES_PASSWORD: asistente
+          POSTGRES_DB: asistente
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U asistente"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Sin secret no se corre
+        if: env.HAS_KEY != 'true'
+        run: echo "::notice::Falta el secret ANTHROPIC_API_KEY; las evals no se corrieron."
+      - uses: actions/checkout@v7
+        if: env.HAS_KEY == 'true'
+      - uses: astral-sh/setup-uv@v10.4.2
+        if: env.HAS_KEY == 'true'
+        with:
+          python-version: "3.12"
+      - run: uv sync --frozen
+        if: env.HAS_KEY == 'true'
+      # Los modelos de embeddings (~1.2 GB) se descargan la primera vez y quedan en caché.
+      - uses: actions/cache@v4
+        if: env.HAS_KEY == 'true'
+        with:
+          path: .cache/modelos
+          key: modelos-${{ hashFiles('app/config.py') }}
+      - name: Correr las evals
+        if: env.HAS_KEY == 'true'
+        run: >-
+          uv run python -m scripts.evals.run --objetivo v1 --modelo haiku
+          --casos "${{ inputs.casos }}" --presupuesto "${{ inputs.presupuesto }}"
+          --paralelo 2 --si --nombre ci
+      - name: Verificar contra los umbrales
+        if: env.HAS_KEY == 'true'
+        run: uv run python -m scripts.evals.verificar evals/reportes/*-v1-haiku-ci.json
+      - uses: actions/upload-artifact@v4
+        if: always() && env.HAS_KEY == 'true'
+        with:
+          name: reporte-evals
+          path: evals/reportes/*-ci.*

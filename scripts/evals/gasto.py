@@ -42,7 +42,7 @@ BASE_COST = {
     "ingles": 0.004,
 }
 TARGET_FACTOR = {"v1": 1.0, "v2": 1.4}  # v2 suma router y síntesis
-MODEL_FACTOR = {"haiku": 1.0, "sonnet": 15.0}  # 20x el precio, ~30 % menos tokens
+MODEL_FACTOR = {"haiku": 1.0, "sonnet": 11.0}  # medido: un caso de historial costó 10.6x
 JUDGE_COST = 0.009  # una llamada del juez (Sonnet) con fuentes recortadas
 
 # Lo que cambia la respuesta además de los prompts: si cambia, la caché no sirve.

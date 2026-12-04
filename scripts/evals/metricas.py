@@ -253,7 +253,8 @@ def hallucination(record: dict) -> dict[str, Any] | None:
         return None  # fuera de tema o error: no hubo revisión
     evidence = [t["mensaje"] for t in record["turnos"]] + [record.get("fecha", "")]
     for data in all_events(record, "citas"):
-        evidence += [c.get("texto_citado", "") for c in data.get("citas", [])]
+        for c in data.get("citas", []):  # el título trae el modelo ("HX-90 · pág. 6")
+            evidence += [c.get("texto_citado", ""), c.get("titulo", ""), c.get("manual") or ""]
     sqls = all_events(record, "sql")
     for data in sqls:
         evidence.append(str(data.get("muestra", "")))

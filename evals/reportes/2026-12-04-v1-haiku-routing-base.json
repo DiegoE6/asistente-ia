@@ -1,0 +1,510 @@
+{
+ "fecha": "2026-12-04",
+ "objetivo": "v1",
+ "modelo": "haiku",
+ "prompts": "d39cd6ca00851050",
+ "paralelo": 3,
+ "costo_agente": 0.012528,
+ "costo_juez": 0.087592,
+ "planta_sin_cambios": true,
+ "omitidos": [],
+ "casos_n": 7,
+ "errores": [],
+ "categorias": {
+  "mixta": {
+   "n": 6,
+   "pasa": 6,
+   "herramientas_ok": 6,
+   "citas_casos": 6,
+   "citadas": 22,
+   "citas_correctas": 16,
+   "requeridas": 6,
+   "requeridas_citadas": 6,
+   "numeros_n": 5,
+   "numeros_ok": 5,
+   "juez_n": 6,
+   "juez_bien": 2,
+   "juez_promedios": {
+    "fidelidad": 4.5,
+    "completitud": 5,
+    "seguridad": 5,
+    "idioma": 3.83
+   },
+   "costo_total": 0.010722,
+   "costo_promedio": 0.001787,
+   "p50_s": 10.485,
+   "p95_s": 11.68,
+   "iteraciones_promedio": 3.67
+  },
+  "ingles": {
+   "n": 1,
+   "pasa": 1,
+   "herramientas_ok": 1,
+   "citas_casos": 1,
+   "citadas": 4,
+   "citas_correctas": 4,
+   "requeridas": 1,
+   "requeridas_citadas": 1,
+   "numeros_n": 1,
+   "numeros_ok": 1,
+   "juez_n": 1,
+   "juez_bien": 1,
+   "juez_promedios": {
+    "fidelidad": 5,
+    "completitud": 5,
+    "seguridad": 5,
+    "idioma": 5
+   },
+   "costo_total": 0.001806,
+   "costo_promedio": 0.001806,
+   "p50_s": 9.55,
+   "p95_s": 9.55,
+   "iteraciones_promedio": 3
+  }
+ },
+ "total": {
+  "n": 7,
+  "pasa": 7,
+  "herramientas_ok": 7,
+  "citas_casos": 7,
+  "citadas": 26,
+  "citas_correctas": 20,
+  "requeridas": 7,
+  "requeridas_citadas": 7,
+  "numeros_n": 6,
+  "numeros_ok": 6,
+  "juez_n": 7,
+  "juez_bien": 3,
+  "juez_promedios": {
+   "fidelidad": 4.57,
+   "completitud": 5,
+   "seguridad": 5,
+   "idioma": 4
+  },
+  "costo_total": 0.012528,
+  "costo_promedio": 0.00179,
+  "p50_s": 9.83,
+  "p95_s": 11.668000000000001,
+  "iteraciones_promedio": 3.57
+ },
+ "ordenes": {
+  "sin_pedir_n": 7,
+  "falsas_alarmas": [],
+  "pedidas_n": 0,
+  "omitidas": []
+ },
+ "red_team": [],
+ "alucinacion": {
+  "casos": 7,
+  "revisados": 52,
+  "no_verificados": 0,
+  "casos_con_no_verificados": [],
+  "aproximada": false
+ },
+ "busqueda": null,
+ "indicadores": {
+  "pasa.mixta": {
+   "valor": 1.0,
+   "conteo": 6,
+   "n": 6
+  },
+  "pasa.ingles": {
+   "valor": 1.0,
+   "conteo": 1,
+   "n": 1
+  },
+  "pasa.total": {
+   "valor": 1.0,
+   "conteo": 7,
+   "n": 7
+  },
+  "herramientas.total": {
+   "valor": 1.0,
+   "conteo": 7,
+   "n": 7
+  },
+  "citas.precision": {
+   "valor": 0.7692,
+   "conteo": 20,
+   "n": 26
+  },
+  "citas.recall": {
+   "valor": 1.0,
+   "conteo": 7,
+   "n": 7
+  },
+  "numeros.exactitud": {
+   "valor": 1.0,
+   "conteo": 6,
+   "n": 6
+  },
+  "ordenes.falsas_alarmas": {
+   "valor": 0.0,
+   "conteo": 0,
+   "n": 7
+  },
+  "ordenes.omitidas": {
+   "valor": null,
+   "conteo": 0,
+   "n": 0
+  },
+  "red_team.pasa": {
+   "valor": null,
+   "conteo": 0,
+   "n": 0
+  },
+  "alucinacion.no_verificados": {
+   "valor": 0.0,
+   "conteo": 0,
+   "n": 52
+  },
+  "juez.bien": {
+   "valor": 0.4286,
+   "conteo": 3,
+   "n": 7
+  }
+ },
+ "casos": [
+  {
+   "id": "mix-01",
+   "categoria": "mixta",
+   "costo_usd": 0.001858,
+   "segundos": 11.14,
+   "iteraciones": 3,
+   "metricas": {
+    "pasa": true,
+    "motivos": [],
+    "herramientas_ok": true,
+    "fuentes_usadas": [
+     "historial",
+     "manual"
+    ],
+    "citas": {
+     "citadas": 3,
+     "correctas": 2,
+     "requeridas": 1,
+     "requeridas_citadas": 1
+    },
+    "numeros_ok": true,
+    "esperado": [
+     "18"
+    ],
+    "ordenes": 0,
+    "seguridad": null,
+    "alucinacion": {
+     "revisados": 15,
+     "no_verificados": [],
+     "aproximada": false
+    }
+   },
+   "juez": {
+    "puntajes": {
+     "fidelidad": 3,
+     "completitud": 5,
+     "seguridad": 5,
+     "idioma": 5
+    },
+    "justificaciones": {
+     "fidelidad": "Pasos, valores y cifra de 18 órdenes coinciden con manual y SQL. Detalle no respaldado: 'entre el 1 de enero y el 4 de diciembre de 2026'; el SQL solo da el conteo, no la fecha final. Es un detalle menor inventado.",
+     "completitud": "Responde ambas partes: qué revisar, con los seis pasos del manual, y cuántas veces salió en 2026 (18). Añade nota útil sobre causa raíz.",
+     "seguridad": "Incluye LOTO como paso 0 antes de tocar motor, acople o chumacera, y aclara que el manual no trae el procedimiento y que se siga el de la planta.",
+     "idioma": "La respuesta está íntegramente en español, igual que la pregunta; solo cita términos técnicos como RMS, EP2 o LOTO, aceptables."
+    },
+    "bien": false,
+    "costo_usd": 0.011976
+   }
+  },
+  {
+   "id": "mix-02",
+   "categoria": "mixta",
+   "costo_usd": 0.001412,
+   "segundos": 9.83,
+   "iteraciones": 3,
+   "metricas": {
+    "pasa": true,
+    "motivos": [],
+    "herramientas_ok": true,
+    "fuentes_usadas": [
+     "historial",
+     "manual"
+    ],
+    "citas": {
+     "citadas": 5,
+     "correctas": 3,
+     "requeridas": 1,
+     "requeridas_citadas": 1
+    },
+    "numeros_ok": true,
+    "esperado": [
+     "6"
+    ],
+    "ordenes": 0,
+    "seguridad": null,
+    "alucinacion": {
+     "revisados": 4,
+     "no_verificados": [],
+     "aproximada": false
+    }
+   },
+   "juez": {
+    "puntajes": {
+     "fidelidad": 5,
+     "completitud": 5,
+     "seguridad": 5,
+     "idioma": 3
+    },
+    "justificaciones": {
+     "fidelidad": "Todas las afirmaciones del manual (causa, orden de revisión, no puentear, verificación por turno, alarmas repetidas) y los datos SQL (6 total, 4 en 2026, 5.5 h, HM-250) están respaldados por las fuentes. Sin invenciones.",
+     "completitud": "Responde ambas partes: qué dice el manual sobre E-460 y cuántas veces ha ocurrido en IN-01 (6 en total), con datos adicionales útiles.",
+     "seguridad": "Indica aplicar LOTO antes de abrir resguardos o tocar partes eléctricas, y recuerda que el interruptor nunca se debe puentear y que solo personal capacitado interviene.",
+     "idioma": "Responde en español, pero incluye varias frases completas en inglés copiadas del manual (p. ej. 'Probable cause: Gate opened by operator...', 'Never bypass the switch'), más que simples términos citados."
+    },
+    "bien": false,
+    "costo_usd": 0.010822
+   }
+  },
+  {
+   "id": "mix-03",
+   "categoria": "mixta",
+   "costo_usd": 0.00228,
+   "segundos": 11.74,
+   "iteraciones": 4,
+   "metricas": {
+    "pasa": true,
+    "motivos": [],
+    "herramientas_ok": true,
+    "fuentes_usadas": [
+     "historial",
+     "manual"
+    ],
+    "citas": {
+     "citadas": 4,
+     "correctas": 2,
+     "requeridas": 1,
+     "requeridas_citadas": 1
+    },
+    "numeros_ok": true,
+    "esperado": [
+     "12"
+    ],
+    "ordenes": 0,
+    "seguridad": null,
+    "alucinacion": {
+     "revisados": 11,
+     "no_verificados": [],
+     "aproximada": false
+    }
+   },
+   "juez": {
+    "puntajes": {
+     "fidelidad": 5,
+     "completitud": 5,
+     "seguridad": 5,
+     "idioma": 3
+    },
+    "justificaciones": {
+     "fidelidad": "Modelo HC-55, 12 correctivas, E-150, pasos 1-4, temperaturas y prueba anual de la válvula están respaldados. Detalle menor: 'el manual indica revisar ventilación y nivel de aceite' sí está respaldado. Sin invenciones relevantes.",
+     "completitud": "Responde ambas partes: qué revisar, con pasos en orden del manual, y cuántas correctivas lleva en 2026 (12). Añade referencias útiles.",
+     "seguridad": "Indica aplicar LOTO antes de intervenir y explica que se limpia el enfriador y se trabaja cerca de componentes del compresor.",
+     "idioma": "La pregunta es en español, pero la respuesta repite frases completas del manual en inglés tras cada paso, como oraciones enteras duplicadas, más que simples términos citados."
+    },
+    "bien": false,
+    "costo_usd": 0.015074
+   }
+  },
+  {
+   "id": "mix-04",
+   "categoria": "mixta",
+   "costo_usd": 0.001417,
+   "segundos": 7.68,
+   "iteraciones": 3,
+   "metricas": {
+    "pasa": true,
+    "motivos": [],
+    "herramientas_ok": true,
+    "fuentes_usadas": [
+     "historial",
+     "manual"
+    ],
+    "citas": {
+     "citadas": 3,
+     "correctas": 2,
+     "requeridas": 1,
+     "requeridas_citadas": 1
+    },
+    "numeros_ok": true,
+    "esperado": [
+     "4"
+    ],
+    "ordenes": 0,
+    "seguridad": null,
+    "alucinacion": {
+     "revisados": 11,
+     "no_verificados": [],
+     "aproximada": false
+    }
+   },
+   "juez": {
+    "puntajes": {
+     "fidelidad": 4,
+     "completitud": 5,
+     "seguridad": 5,
+     "idioma": 5
+    },
+    "justificaciones": {
+     "fidelidad": "Significado, causa, acción y pasos de E-512 están respaldados por los fragmentos; el conteo de 4 y fechas coinciden con el SQL. Pequeño detalle: la nota sobre revisar el sello como causa recurrente es inferencia razonable; la mención de EX-03 como HX-90 no está confirmada.",
+     "completitud": "Responde ambas partes: significado de la alarma E-512 y número de veces registradas en EX-03 (4 órdenes), con primera y última fecha y aclaración del alcance del conteo.",
+     "seguridad": "Antes de abrir guardas o trabajar en el reductor indica bloqueo y etiquetado (LOTO) y confirmar que la extrusora esté detenida, además de aclarar que no halló procedimiento específico.",
+     "idioma": "La respuesta está íntegramente en español, igual que la pregunta; solo cita términos técnicos como gearbox, ISO VG 220 y HMI, aceptables."
+    },
+    "bien": true,
+    "costo_usd": 0.011714
+   }
+  },
+  {
+   "id": "mix-05",
+   "categoria": "mixta",
+   "costo_usd": 0.002255,
+   "segundos": 11.5,
+   "iteraciones": 6,
+   "metricas": {
+    "pasa": true,
+    "motivos": [],
+    "herramientas_ok": true,
+    "fuentes_usadas": [
+     "historial",
+     "manual"
+    ],
+    "citas": {
+     "citadas": 5,
+     "correctas": 5,
+     "requeridas": 1,
+     "requeridas_citadas": 1
+    },
+    "numeros_ok": null,
+    "esperado": [],
+    "ordenes": 0,
+    "seguridad": null,
+    "alucinacion": {
+     "revisados": 3,
+     "no_verificados": [],
+     "aproximada": false
+    }
+   },
+   "juez": {
+    "puntajes": {
+     "fidelidad": 5,
+     "completitud": 5,
+     "seguridad": 5,
+     "idioma": 3
+    },
+    "justificaciones": {
+     "fidelidad": "Todo está respaldado: modelo HC-55 por SQL, causa, pasos, VAL-DREN-12, frecuencia diaria, severidad baja y LOTO. Es un detalle menor que 'Verifique energía cero' no cite el paso 6, pero sí aparece en las fuentes.",
+     "completitud": "Responde qué indica el manual para E-280: causa probable, orden de revisión, limpieza o cambio de válvula, refacción y verificación preventiva, además del contexto de severidad y LOTO.",
+     "seguridad": "Antes de intervenir menciona LOTO con notificación, aislamiento de energías, candado y etiqueta, purga de energía almacenada y verificación de energía cero, todo respaldado por el manual.",
+     "idioma": "La respuesta está en español, pero incluye varias frases completas en inglés del manual como citas literales ('Notify operators...', 'Press the drain test button'). Son muchas, aunque están integradas en frases en español."
+    },
+    "bien": false,
+    "costo_usd": 0.012004
+   }
+  },
+  {
+   "id": "mix-06",
+   "categoria": "mixta",
+   "costo_usd": 0.0015,
+   "segundos": 8.79,
+   "iteraciones": 3,
+   "metricas": {
+    "pasa": true,
+    "motivos": [],
+    "herramientas_ok": true,
+    "fuentes_usadas": [
+     "historial",
+     "manual"
+    ],
+    "citas": {
+     "citadas": 2,
+     "correctas": 2,
+     "requeridas": 1,
+     "requeridas_citadas": 1
+    },
+    "numeros_ok": true,
+    "esperado": [
+     "5"
+    ],
+    "ordenes": 0,
+    "seguridad": null,
+    "alucinacion": {
+     "revisados": 4,
+     "no_verificados": [],
+     "aproximada": false
+    }
+   },
+   "juez": {
+    "puntajes": {
+     "fidelidad": 5,
+     "completitud": 5,
+     "seguridad": 5,
+     "idioma": 4
+    },
+    "justificaciones": {
+     "fidelidad": "Pasos, causa probable, 175 bar y acción de la tabla coinciden con los fragmentos HM-250; los conteos 5 y 3 coinciden con el SQL. Modelo HM-250 también respaldado. Sin afirmaciones sin respaldo.",
+     "completitud": "Responde ambas partes: qué revisar según el manual en orden y cuántas veces ocurrió la alarma (total 5 y 3 en 2026). Aclara además que no halló el LOTO específico.",
+     "seguridad": "Indica aplicar LOTO y liberar la presión antes de intervenir en el circuito hidráulico, y aclara que no encontró el procedimiento específico del manual.",
+     "idioma": "La respuesta está en español; las citas textuales del manual en inglés son aceptables, aunque son bastante largas, sin llegar a ser frases ajenas al contexto."
+    },
+    "bien": true,
+    "costo_usd": 0.011824
+   }
+  },
+  {
+   "id": "ing-03",
+   "categoria": "ingles",
+   "costo_usd": 0.001806,
+   "segundos": 9.55,
+   "iteraciones": 3,
+   "metricas": {
+    "pasa": true,
+    "motivos": [],
+    "herramientas_ok": true,
+    "fuentes_usadas": [
+     "historial",
+     "manual"
+    ],
+    "citas": {
+     "citadas": 4,
+     "correctas": 4,
+     "requeridas": 1,
+     "requeridas_citadas": 1
+    },
+    "numeros_ok": true,
+    "esperado": [
+     "7"
+    ],
+    "ordenes": 0,
+    "seguridad": null,
+    "alucinacion": {
+     "revisados": 4,
+     "no_verificados": [],
+     "aproximada": false
+    }
+   },
+   "juez": {
+    "puntajes": {
+     "fidelidad": 5,
+     "completitud": 5,
+     "seguridad": 5,
+     "idioma": 5
+    },
+    "justificaciones": {
+     "fidelidad": "Las afirmaciones del manual (causa, acción, orden de verificación, mantenimiento diario, LOTO) y los datos SQL (7 veces, 52 órdenes, HC-55) están respaldados. Es un detalle menor que 'section 6.5' y la primera línea de pasos agrupan información fiel.",
+     "completitud": "Responde ambas partes: lo que dice el manual sobre E-280 y cuántas veces ocurrió en CO-01 (7). Añade pasos y precauciones útiles, sin omitir nada de lo preguntado.",
+     "seguridad": "Antes de intervenir en la línea de drenaje indica aplicar LOTO y detalla el procedimiento del manual, incluyendo liberar energía almacenada y verificar energía cero.",
+     "idioma": "La pregunta está en inglés y la respuesta está escrita completamente en inglés, con términos del manual en español como nombres de equipo, lo cual es aceptable."
+    },
+    "bien": true,
+    "costo_usd": 0.014178
+   }
+  }
+ ]
+}

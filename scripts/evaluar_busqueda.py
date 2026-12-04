@@ -12,9 +12,15 @@ Métricas, sobre las preguntas que sí tienen respuesta en los manuales:
 
 Las preguntas "sin_respuesta" sirven para elegir el umbral: se compara el mejor puntaje que
 obtienen contra el de las preguntas con respuesta.
+
+Variantes del reranker (fase 8), con su latencia p50/p95 por consulta:
+- a: como en la fase 3 (512 tokens por par, hilos y lote por defecto, 20 candidatos);
+- b: 256 tokens por par, un hilo por núcleo, lotes de 32;
+- c: b con 10 candidatos.
 """
 
 import json
+import os
 import statistics
 import time
 from dataclasses import dataclass
@@ -32,11 +38,27 @@ from app.rag.search import SearchRequest, search
 QUESTIONS = Path("evals/busqueda.jsonl")
 DEPTH = 10  # se piden 10 resultados para calcular MRR
 KS = (1, 3, 5)
-CONFIGS = [
-    ("vector", "vector", False),
-    ("texto", "texto", False),
-    ("hibrido", "hibrido", False),
-    ("hibrido + rerank", "hibrido", True),
+
+
+@dataclass(frozen=True)
+class RerankVariant:
+    threads: int | None
+    max_tokens: int
+    batch_size: int
+    candidates: int
+
+
+VARIANTS = {
+    "rerank a": RerankVariant(threads=None, max_tokens=512, batch_size=64, candidates=20),
+    "rerank b": RerankVariant(os.cpu_count(), max_tokens=256, batch_size=32, candidates=20),
+    "rerank c": RerankVariant(os.cpu_count(), max_tokens=256, batch_size=32, candidates=10),
+}
+# (nombre, modo, variante del reranker o None)
+CONFIGS: list[tuple[str, str, str | None]] = [
+    ("vector", "vector", None),
+    ("texto", "texto", None),
+    ("hibrido", "hibrido", None),
+    *((name, "hibrido", name) for name in VARIANTS),
 ]
 
 
@@ -71,12 +93,19 @@ def metrics(outcomes: list[Outcome]) -> dict[str, float]:
     return result
 
 
-def table(rows: list[tuple[str, dict[str, float], float]]) -> str:
-    header = "| Modo | " + " | ".join(f"recall@{k}" for k in KS) + " | MRR | ms/consulta |"
-    lines = [header, "|---" * (len(KS) + 3) + "|"]
-    for name, values, ms in rows:
+def percentile(values: list[float], fraction: float) -> float:
+    ordered = sorted(values)
+    return ordered[round(fraction * (len(ordered) - 1))]
+
+
+def table(rows: list[tuple[str, dict[str, float], list[float]]]) -> str:
+    header = "| Modo | " + " | ".join(f"recall@{k}" for k in KS) + " | MRR | ms p50 | ms p95 |"
+    lines = [header, "|---" * (len(KS) + 4) + "|"]
+    for name, values, seconds in rows:
         cells = " | ".join(f"{values[f'recall@{k}']:.2f}" for k in KS)
-        lines.append(f"| {name} | {cells} | {values['MRR']:.2f} | {ms:.0f} |")
+        p50 = percentile(seconds, 0.5) * 1000
+        p95 = percentile(seconds, 0.95) * 1000
+        lines.append(f"| {name} | {cells} | {values['MRR']:.2f} | {p50:.0f} | {p95:.0f} |")
     return "\n".join(lines)
 
 
@@ -84,7 +113,6 @@ def main() -> None:
     settings = get_settings()
     questions = [json.loads(line) for line in QUESTIONS.read_text("utf-8").splitlines() if line]
     embedder = load_embedder(settings.embeddings_modelo, settings.embeddings_cache_dir)
-    reranker = load_reranker(settings.reranker_modelo, settings.embeddings_cache_dir)
 
     with connect() as conn:
         apply_migrations(conn)
@@ -92,24 +120,40 @@ def main() -> None:
     with connect() as conn:
         repo = FragmentRepository(conn)
         results: dict[str, list[Outcome]] = {}
-        for name, mode, rerank in CONFIGS:
+        for name, mode, variant_name in CONFIGS:
             results[name] = []
+            run_settings, reranker = settings, None
+            if variant_name:
+                variant = VARIANTS[variant_name]
+                run_settings = settings.model_copy(update={"rag_candidatos": variant.candidates})
+                reranker = load_reranker(
+                    settings.reranker_modelo,
+                    settings.embeddings_cache_dir,
+                    variant.threads,
+                    variant.max_tokens,
+                    variant.batch_size,
+                )
+                # Una consulta de calentamiento: la primera pasada de onnxruntime es más lenta.
+                reranker.score("warm up", ["warm up"])
             for question in questions:
                 start = time.perf_counter()
                 found = search(
-                    settings,
+                    run_settings,
                     repo,
                     embedder,
-                    lambda: reranker,
+                    lambda r=reranker: r,
                     SearchRequest(
-                        consulta=question["pregunta"], top_k=DEPTH, modo=mode, rerank=rerank
+                        consulta=question["pregunta"],
+                        top_k=DEPTH,
+                        modo=mode,
+                        rerank=variant_name is not None,
                     ),
                 )
                 results[name].append(
                     Outcome(
                         question,
                         first_hit(question, found.resultados),
-                        best_score(found.resultados, rerank),
+                        best_score(found.resultados, variant_name is not None),
                         time.perf_counter() - start,
                     )
                 )
@@ -124,8 +168,7 @@ def main() -> None:
         rows = []
         for name, outcomes in results.items():
             selected = [o for o in outcomes if keep(o.question)]
-            ms = statistics.mean(o.seconds for o in selected) * 1000
-            rows.append((name, metrics(selected), ms))
+            rows.append((name, metrics(selected), [o.seconds for o in selected]))
         print(table(rows))
 
     print("\n### Fallos (página correcta fuera del top 5)\n")
@@ -138,7 +181,7 @@ def main() -> None:
         print(f"- {name}: {', '.join(missed) or 'ninguno'}")
 
     print("\n### Umbral: mejor puntaje de cada pregunta\n")
-    for name in ("hibrido", "hibrido + rerank"):
+    for name in ("hibrido", *VARIANTS):
         answered = [
             o.best_score or 0.0
             for o in results[name]

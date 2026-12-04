@@ -99,7 +99,23 @@ class FastEmbedEmbedder:
 
 
 class FastEmbedReranker:
-    def __init__(self, model_name: str, cache_dir: Path) -> None:
+    """Cross-encoder ONNX en CPU. Lo que más pesa en su latencia (fase 8):
+
+    - `max_tokens`: cada par pregunta + fragmento se corta a este largo. El costo de atención
+      crece con el cuadrado del largo, así que 256 en vez de 512 tarda mucho menos; los
+      fragmentos de manual caben casi completos (RAG_MAX_CARACTERES=1000, ~250 tokens).
+    - `threads`: hilos de onnxruntime (None = los que él decida).
+    - `batch_size`: cuántos pares van juntos en cada pasada del modelo.
+    """
+
+    def __init__(
+        self,
+        model_name: str,
+        cache_dir: Path,
+        threads: int | None = None,
+        max_tokens: int = 512,
+        batch_size: int = 32,
+    ) -> None:
         from fastembed.rerank.cross_encoder import TextCrossEncoder
 
         start = _announce(
@@ -108,11 +124,22 @@ class FastEmbedReranker:
             _size_gb(TextCrossEncoder.list_supported_models(), model_name),
             cache_dir,
         )
-        self._model = TextCrossEncoder(model_name=model_name, cache_dir=str(cache_dir))
+        self._model = TextCrossEncoder(
+            model_name=model_name, cache_dir=str(cache_dir), threads=threads
+        )
+        self._batch_size = batch_size
+        # fastembed no expone el largo máximo: se ajusta el tokenizer (de la biblioteca
+        # `tokenizers`) que usa por dentro. "longest_first" recorta primero el texto más largo
+        # del par (el fragmento), no la pregunta.
+        inner = self._model.model
+        inner._ensure_tokenizer()
+        inner.tokenizer.enable_truncation(max_length=max_tokens, strategy="longest_first")
         logger.info("Modelo %s listo en %.1f s", model_name, time.perf_counter() - start)
 
     def score(self, query: str, texts: list[str]) -> list[float]:
-        return [float(value) for value in self._model.rerank(query, texts)]
+        return [
+            float(value) for value in self._model.rerank(query, texts, batch_size=self._batch_size)
+        ]
 
 
 # lru_cache: el modelo se carga una sola vez por proceso y se reutiliza en cada petición.
@@ -122,8 +149,14 @@ def load_embedder(model_name: str, cache_dir: Path) -> FastEmbedEmbedder:
 
 
 @lru_cache
-def load_reranker(model_name: str, cache_dir: Path) -> FastEmbedReranker:
-    return FastEmbedReranker(model_name, cache_dir)
+def load_reranker(
+    model_name: str,
+    cache_dir: Path,
+    threads: int | None = None,
+    max_tokens: int = 512,
+    batch_size: int = 32,
+) -> FastEmbedReranker:
+    return FastEmbedReranker(model_name, cache_dir, threads, max_tokens, batch_size)
 
 
 def _unavailable(model_name: str, exc: Exception) -> HTTPException:
@@ -161,7 +194,13 @@ def get_reranker(settings: Annotated[Settings, Depends(get_settings)]) -> Callab
 
     def load() -> Reranker:
         try:
-            return load_reranker(settings.reranker_modelo, settings.embeddings_cache_dir)
+            return load_reranker(
+                settings.reranker_modelo,
+                settings.embeddings_cache_dir,
+                settings.reranker_hilos,
+                settings.reranker_max_tokens,
+                settings.reranker_lote,
+            )
         except Exception as exc:
             raise _unavailable(settings.reranker_modelo, exc) from exc
 

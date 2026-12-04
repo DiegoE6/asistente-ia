@@ -32,7 +32,7 @@ from app.main import app
 from app.manuals.extract import PageText
 from app.manuals.repository import ManualRepository
 from app.migrations import apply_migrations
-from app.rag.embeddings import load_embedder
+from app.rag.embeddings import get_reranker, load_embedder
 from app.rag.indexing import index_pending
 from app.rag.repository import FragmentRepository
 from app.rag.search import SearchRequest, search
@@ -272,7 +272,7 @@ def search_ranks(settings: Settings, cases: list[Case], depth: int = 10) -> dict
                 settings,
                 repo,
                 embedder,
-                lambda: None,  # sin rerank (el default de la app); no se carga el modelo
+                get_reranker(settings),  # solo carga el modelo si RAG_RERANK=true
                 SearchRequest(consulta=case.pregunta, top_k=depth),
             )
             ranks[case.id] = next(

@@ -62,6 +62,10 @@ export interface TurnUsage {
   byNode?: NodeUsage[];
   stopReason: StopReason;
   trimmedTurns?: number;
+  /** Trace id de la respuesta (fase 8): el voto 👍/👎 y la traza en Phoenix se ligan a él. */
+  traceId?: string;
+  /** Modelos que respondieron (más de uno si el routing subió a Sonnet). */
+  models?: string[];
 }
 
 export interface RouteInfo {
@@ -330,6 +334,8 @@ function applyEvent(turn: Turn, event: AgentEvent, now: number): Turn {
         byNode: d.por_nodo,
         stopReason: d.stop_reason,
         trimmedTurns: d.turnos_recortados,
+        traceId: d.trace_id ?? undefined,
+        models: d.modelos,
       };
       if (turn.status === "error" || d.stop_reason === "error") {
         return { ...turn, usage, status: "error", rows: closeRunning(turn.rows, "fail", now), finishedAt: now };
@@ -426,6 +432,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
               : undefined,
             usage: {
               total: { modelo: "", ...stored.uso },
+              traceId: stored.uso.trace_id ?? undefined,
               iterations: 0,
               stopReason: waiting ? "esperando_aprobacion" : "end_turn",
             },

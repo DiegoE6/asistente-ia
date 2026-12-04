@@ -12,6 +12,7 @@ import type { Citation, NodeUsage } from "@/lib/types";
 
 import { AnswerMarkdown } from "./answer-markdown";
 import { EquipmentChip } from "./equipment-chip";
+import { FeedbackButtons } from "./feedback-buttons";
 import { SqlBlock } from "./sql-block";
 import { TraceConsole } from "./trace-console";
 
@@ -26,6 +27,7 @@ function UsageFooter({ turn }: { turn: Turn }) {
         <span className="text-text-2">{formatUsd(usage.total.costo_usd)}</span>
         <span>{formatTokens(usage.total.tokens_entrada, usage.total.tokens_salida)}</span>
         {usage.iterations > 0 && <span>{formatInt(usage.iterations)} llamadas a Claude</span>}
+        {usage.models && usage.models.length > 1 && <span>Modelos: {usage.models.map((m) => m.replace("claude-", "")).join(" + ")}</span>}
         {usage.trimmedTurns ? <span>{usage.trimmedTurns} turnos viejos fuera del contexto</span> : null}
         {nodes.length > 0 && (
           <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="underline underline-offset-2 hover:text-text">
@@ -84,12 +86,14 @@ function ReviewNotice({ turn }: { turn: Turn }) {
 export function TurnView({
   turn,
   sourceId,
+  conversationId,
   onCite,
   onResolve,
   isLast,
 }: {
   turn: Turn;
   sourceId: string | null;
+  conversationId: string | null;
   onCite: (citation: Citation) => void;
   onResolve: (turnId: string, decision: Decision) => Promise<void>;
   isLast: boolean;
@@ -170,6 +174,10 @@ export function TurnView({
         )}
 
         <UsageFooter turn={turn} />
+
+        {turn.status === "done" && turn.usage?.traceId && turn.text && (
+          <FeedbackButtons key={turn.usage.traceId} traceId={turn.usage.traceId} conversationId={conversationId} />
+        )}
       </div>
     </article>
   );

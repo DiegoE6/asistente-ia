@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, ClipboardList, Database, MessageSquare } from "lucide-react";
+import { Activity, BookOpen, ClipboardList, Database, MessageSquare } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -9,6 +9,7 @@ const LINKS = [
   { href: "/ordenes", label: "Órdenes", icon: ClipboardList },
   { href: "/manuales", label: "Manuales", icon: BookOpen },
   { href: "/fuentes", label: "Fuentes", icon: Database },
+  { href: "/metricas", label: "Métricas", icon: Activity },
 ] as const;
 
 function isActive(pathname: string | null, href: string): boolean {

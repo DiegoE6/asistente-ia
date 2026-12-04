@@ -202,6 +202,7 @@ export function ChatPage() {
                   key={turn.id}
                   turn={turn}
                   sourceId={sourceId}
+                  conversationId={state.conversationId}
                   onCite={setCitation}
                   onResolve={(turnId, decision) => resolve(turnId, decision)}
                   isLast={i === state.turns.length - 1}

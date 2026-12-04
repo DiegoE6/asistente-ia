@@ -59,6 +59,8 @@ export interface Usage {
   tokens_entrada: number;
   tokens_salida: number;
   costo_usd: number;
+  tokens_cache_escritura?: number;
+  tokens_cache_lectura?: number;
 }
 
 export interface OcrResult {
@@ -130,7 +132,7 @@ export interface ConversationSummary {
 export interface StoredTurn {
   pregunta: string;
   respuesta: string | null;
-  uso: { tokens_entrada: number; tokens_salida: number; costo_usd: number };
+  uso: { tokens_entrada: number; tokens_salida: number; costo_usd: number; trace_id?: string | null };
   creado_en: string | null;
 }
 
@@ -209,6 +211,8 @@ export type AgentEvent =
         stop_reason: StopReason;
         turnos_recortados?: number;
         por_nodo?: NodeUsage[];
+        trace_id?: string | null;
+        modelos?: string[];
       };
     }
   | { event: "error"; data: { codigo: string; mensaje: string } }
@@ -221,3 +225,56 @@ export type AgentEvent =
   | { event: "revision"; data: Review };
 
 export type AgentEventName = AgentEvent["event"];
+
+// Métricas (fase 8): GET /v1/metricas
+export interface MetricsSummary {
+  preguntas: number;
+  llamadas: number;
+  costo_usd: number;
+  costo_por_pregunta_usd: number;
+  latencia_p50_ms: number | null;
+  latencia_p95_ms: number | null;
+  cache_lectura_pct: number;
+  errores: number;
+}
+
+export interface MetricsDay {
+  dia: string;
+  preguntas: number;
+  costo_usd: number;
+  latencia_p95_ms: number | null;
+}
+
+export interface MetricsGroup {
+  nombre: string;
+  preguntas: number;
+  llamadas: number;
+  costo_usd: number;
+}
+
+export interface MetricsIterations {
+  trace_id: string;
+  endpoint: string;
+  pregunta: string | null;
+  iteraciones: number;
+  llamadas: number;
+  costo_usd: number;
+  creado_en: string;
+}
+
+export interface MetricsNegative {
+  trace_id: string;
+  comentario: string | null;
+  pregunta: string | null;
+  actualizado_en: string;
+}
+
+export interface Metrics {
+  dias: number;
+  resumen: MetricsSummary;
+  por_dia: MetricsDay[];
+  por_modelo: MetricsGroup[];
+  por_endpoint: MetricsGroup[];
+  mas_iteraciones: MetricsIterations[];
+  feedback: { positivos: number; negativos: number; ultimos_negativos: MetricsNegative[] };
+}

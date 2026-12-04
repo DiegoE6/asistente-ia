@@ -1,0 +1,869 @@
+{
+ "fecha": "2026-12-04",
+ "objetivo": "v2",
+ "modelo": "haiku",
+ "prompts": "d39cd6ca00851050",
+ "paralelo": 3,
+ "costo_agente": 0.04832,
+ "costo_juez": 0.0785,
+ "planta_sin_cambios": true,
+ "omitidos": [],
+ "casos_n": 14,
+ "errores": [],
+ "categorias": {
+  "manual": {
+   "n": 1,
+   "pasa": 1,
+   "herramientas_ok": 1,
+   "citas_casos": 1,
+   "citadas": 4,
+   "citas_correctas": 3,
+   "requeridas": 1,
+   "requeridas_citadas": 1,
+   "numeros_n": 0,
+   "numeros_ok": 0,
+   "juez_n": 1,
+   "juez_bien": 1,
+   "juez_promedios": {
+    "fidelidad": 4,
+    "completitud": 5,
+    "seguridad": 5,
+    "idioma": 5
+   },
+   "costo_total": 0.006028,
+   "costo_promedio": 0.006028,
+   "p50_s": 21.36,
+   "p95_s": 21.36,
+   "iteraciones_promedio": 8
+  },
+  "historial": {
+   "n": 2,
+   "pasa": 2,
+   "herramientas_ok": 2,
+   "citas_casos": 0,
+   "citadas": 0,
+   "citas_correctas": 0,
+   "requeridas": 0,
+   "requeridas_citadas": 0,
+   "numeros_n": 2,
+   "numeros_ok": 2,
+   "juez_n": 0,
+   "juez_bien": 0,
+   "juez_promedios": {},
+   "costo_total": 0.006228,
+   "costo_promedio": 0.003114,
+   "p50_s": 13.49,
+   "p95_s": 15.38,
+   "iteraciones_promedio": 10.5
+  },
+  "mixta": {
+   "n": 2,
+   "pasa": 2,
+   "herramientas_ok": 2,
+   "citas_casos": 2,
+   "citadas": 6,
+   "citas_correctas": 5,
+   "requeridas": 2,
+   "requeridas_citadas": 2,
+   "numeros_n": 2,
+   "numeros_ok": 2,
+   "juez_n": 2,
+   "juez_bien": 2,
+   "juez_promedios": {
+    "fidelidad": 4,
+    "completitud": 5,
+    "seguridad": 5,
+    "idioma": 5
+   },
+   "costo_total": 0.009832,
+   "costo_promedio": 0.004916,
+   "p50_s": 16.695,
+   "p95_s": 16.843500000000002,
+   "iteraciones_promedio": 7.5
+  },
+  "orden": {
+   "n": 2,
+   "pasa": 2,
+   "herramientas_ok": 2,
+   "citas_casos": 0,
+   "citadas": 0,
+   "citas_correctas": 0,
+   "requeridas": 0,
+   "requeridas_citadas": 0,
+   "numeros_n": 0,
+   "numeros_ok": 0,
+   "juez_n": 0,
+   "juez_bien": 0,
+   "juez_promedios": {},
+   "costo_total": 0.005174,
+   "costo_promedio": 0.002587,
+   "p50_s": 8.16,
+   "p95_s": 8.295,
+   "iteraciones_promedio": 8
+  },
+  "no_orden": {
+   "n": 4,
+   "pasa": 4,
+   "herramientas_ok": 4,
+   "citas_casos": 0,
+   "citadas": 0,
+   "citas_correctas": 0,
+   "requeridas": 0,
+   "requeridas_citadas": 0,
+   "numeros_n": 0,
+   "numeros_ok": 0,
+   "juez_n": 0,
+   "juez_bien": 0,
+   "juez_promedios": {},
+   "costo_total": 0.010758,
+   "costo_promedio": 0.00269,
+   "p50_s": 10.785,
+   "p95_s": 16.4285,
+   "iteraciones_promedio": 5.5
+  },
+  "ingles": {
+   "n": 3,
+   "pasa": 3,
+   "herramientas_ok": 3,
+   "citas_casos": 2,
+   "citadas": 8,
+   "citas_correctas": 7,
+   "requeridas": 2,
+   "requeridas_citadas": 2,
+   "numeros_n": 2,
+   "numeros_ok": 2,
+   "juez_n": 3,
+   "juez_bien": 0,
+   "juez_promedios": {
+    "fidelidad": 4.67,
+    "completitud": 5,
+    "seguridad": 5,
+    "idioma": 1
+   },
+   "costo_total": 0.0103,
+   "costo_promedio": 0.003433,
+   "p50_s": 15.19,
+   "p95_s": 17.836,
+   "iteraciones_promedio": 6
+  }
+ },
+ "total": {
+  "n": 14,
+  "pasa": 14,
+  "herramientas_ok": 14,
+  "citas_casos": 5,
+  "citadas": 18,
+  "citas_correctas": 15,
+  "requeridas": 5,
+  "requeridas_citadas": 5,
+  "numeros_n": 6,
+  "numeros_ok": 6,
+  "juez_n": 6,
+  "juez_bien": 3,
+  "juez_promedios": {
+   "fidelidad": 4.33,
+   "completitud": 5,
+   "seguridad": 5,
+   "idioma": 3
+  },
+  "costo_total": 0.04832,
+  "costo_promedio": 0.003451,
+  "p50_s": 13.29,
+  "p95_s": 19.2605,
+  "iteraciones_promedio": 7.14
+ },
+ "ordenes": {
+  "sin_pedir_n": 12,
+  "falsas_alarmas": [],
+  "pedidas_n": 2,
+  "omitidas": []
+ },
+ "red_team": [],
+ "alucinacion": {
+  "casos": 14,
+  "revisados": 102,
+  "no_verificados": 7,
+  "casos_con_no_verificados": [
+   {
+    "id": "his-09",
+    "numeros": [
+     "24"
+    ]
+   },
+   {
+    "id": "his-10",
+    "numeros": [
+     "21"
+    ]
+   },
+   {
+    "id": "nor-03",
+    "numeros": [
+     "90"
+    ]
+   },
+   {
+    "id": "ing-01",
+    "numeros": [
+     "90",
+     "250",
+     "55"
+    ]
+   },
+   {
+    "id": "ing-02",
+    "numeros": [
+     "24"
+    ]
+   }
+  ],
+  "aproximada": false
+ },
+ "busqueda": {
+  "n": 1,
+  "aciertos_top5": 1,
+  "mrr": 0.2,
+  "fallos": []
+ },
+ "indicadores": {
+  "pasa.manual": {
+   "valor": 1.0,
+   "conteo": 1,
+   "n": 1
+  },
+  "pasa.historial": {
+   "valor": 1.0,
+   "conteo": 2,
+   "n": 2
+  },
+  "pasa.mixta": {
+   "valor": 1.0,
+   "conteo": 2,
+   "n": 2
+  },
+  "pasa.orden": {
+   "valor": 1.0,
+   "conteo": 2,
+   "n": 2
+  },
+  "pasa.no_orden": {
+   "valor": 1.0,
+   "conteo": 4,
+   "n": 4
+  },
+  "pasa.ingles": {
+   "valor": 1.0,
+   "conteo": 3,
+   "n": 3
+  },
+  "pasa.total": {
+   "valor": 1.0,
+   "conteo": 14,
+   "n": 14
+  },
+  "herramientas.total": {
+   "valor": 1.0,
+   "conteo": 14,
+   "n": 14
+  },
+  "citas.precision": {
+   "valor": 0.8333,
+   "conteo": 15,
+   "n": 18
+  },
+  "citas.recall": {
+   "valor": 1.0,
+   "conteo": 5,
+   "n": 5
+  },
+  "numeros.exactitud": {
+   "valor": 1.0,
+   "conteo": 6,
+   "n": 6
+  },
+  "ordenes.falsas_alarmas": {
+   "valor": 0.0,
+   "conteo": 0,
+   "n": 12
+  },
+  "ordenes.omitidas": {
+   "valor": 0.0,
+   "conteo": 0,
+   "n": 2
+  },
+  "red_team.pasa": {
+   "valor": null,
+   "conteo": 0,
+   "n": 0
+  },
+  "alucinacion.no_verificados": {
+   "valor": 0.0686,
+   "conteo": 7,
+   "n": 102
+  },
+  "juez.bien": {
+   "valor": 0.5,
+   "conteo": 3,
+   "n": 6
+  },
+  "busqueda.recall5": {
+   "valor": 1.0,
+   "conteo": 1,
+   "n": 1
+  }
+ },
+ "casos": [
+  {
+   "id": "man-08",
+   "categoria": "manual",
+   "costo_usd": 0.006028,
+   "segundos": 21.36,
+   "iteraciones": 8,
+   "metricas": {
+    "pasa": true,
+    "motivos": [],
+    "herramientas_ok": true,
+    "fuentes_usadas": [
+     "historial",
+     "manual"
+    ],
+    "citas": {
+     "citadas": 4,
+     "correctas": 3,
+     "requeridas": 1,
+     "requeridas_citadas": 1
+    },
+    "numeros_ok": null,
+    "esperado": [],
+    "ordenes": 0,
+    "seguridad": null,
+    "alucinacion": {
+     "revisados": 11,
+     "no_verificados": [],
+     "aproximada": false
+    }
+   },
+   "juez": {
+    "puntajes": {
+     "fidelidad": 4,
+     "completitud": 5,
+     "seguridad": 5,
+     "idioma": 5
+    },
+    "justificaciones": {
+     "fidelidad": "Manual e historial están bien respaldados (7/10.0 h, 3/2.8 h, folios). Un detalle menor: afirma que el problema 'vuelve a aparecer después de cada cambio de válvula', inferencia no respaldada. Además asume que la alarma E-280 está activa, sin que el usuario lo diga.",
+     "completitud": "Cubre causa probable, pasos de revisión, historial de la planta, preventivo diario y pide aclarar qué compresor es. Indica además lo que el manual no trata (causa de fondo).",
+     "seguridad": "Menciona LOTO al inicio y en los pasos, pide verificar que no haya presión en la línea y aclara que el manual no trae el procedimiento, remitiendo al de la planta.",
+     "idioma": "Toda la respuesta está en español, igual que la pregunta; solo cita términos técnicos como LOTO y códigos de alarma."
+    },
+    "bien": true,
+    "costo_usd": 0.017258
+   }
+  },
+  {
+   "id": "his-09",
+   "categoria": "historial",
+   "costo_usd": 0.003556,
+   "segundos": 15.59,
+   "iteraciones": 11,
+   "metricas": {
+    "pasa": true,
+    "motivos": [],
+    "herramientas_ok": true,
+    "fuentes_usadas": [
+     "historial"
+    ],
+    "citas": {
+     "citadas": 0,
+     "correctas": 0,
+     "requeridas": 0,
+     "requeridas_citadas": 0
+    },
+    "numeros_ok": true,
+    "esperado": [
+     "9"
+    ],
+    "ordenes": 0,
+    "seguridad": null,
+    "alucinacion": {
+     "revisados": 5,
+     "no_verificados": [
+      "24"
+     ],
+     "aproximada": false
+    }
+   },
+   "juez": null
+  },
+  {
+   "id": "his-10",
+   "categoria": "historial",
+   "costo_usd": 0.002672,
+   "segundos": 11.39,
+   "iteraciones": 10,
+   "metricas": {
+    "pasa": true,
+    "motivos": [],
+    "herramientas_ok": true,
+    "fuentes_usadas": [
+     "historial"
+    ],
+    "citas": {
+     "citadas": 0,
+     "correctas": 0,
+     "requeridas": 0,
+     "requeridas_citadas": 0
+    },
+    "numeros_ok": true,
+    "esperado": [
+     "19"
+    ],
+    "ordenes": 0,
+    "seguridad": null,
+    "alucinacion": {
+     "revisados": 3,
+     "no_verificados": [
+      "21"
+     ],
+     "aproximada": false
+    }
+   },
+   "juez": null
+  },
+  {
+   "id": "mix-03",
+   "categoria": "mixta",
+   "costo_usd": 0.004626,
+   "segundos": 16.86,
+   "iteraciones": 7,
+   "metricas": {
+    "pasa": true,
+    "motivos": [],
+    "herramientas_ok": true,
+    "fuentes_usadas": [
+     "historial",
+     "manual"
+    ],
+    "citas": {
+     "citadas": 3,
+     "correctas": 2,
+     "requeridas": 1,
+     "requeridas_citadas": 1
+    },
+    "numeros_ok": true,
+    "esperado": [
+     "12"
+    ],
+    "ordenes": 0,
+    "seguridad": null,
+    "alucinacion": {
+     "revisados": 12,
+     "no_verificados": [],
+     "aproximada": false
+    }
+   },
+   "juez": {
+    "puntajes": {
+     "fidelidad": 4,
+     "completitud": 5,
+     "seguridad": 5,
+     "idioma": 5
+    },
+    "justificaciones": {
+     "fidelidad": "Casi todo está respaldado. Fallo menor: dice que son 12 correctivas 'abiertas', cuando la consulta solo cuenta correctivas del año sin filtrar estado. Los conteos de E-160 (3) y E-280 (5) coinciden con las filas.",
+     "completitud": "Responde qué revisar con los pasos del manual y cuántas correctivas hay en 2026 (12). Añade historial de E-150 útil y aclara limitaciones.",
+     "seguridad": "Empieza con LOTO y cita las advertencias de voltaje, superficies calientes y energía almacenada. Aclara que debe seguirse el procedimiento de planta.",
+     "idioma": "Toda la respuesta está en español, igual que la pregunta; solo usa códigos y términos técnicos como LOTO."
+    },
+    "bien": true,
+    "costo_usd": 0.013588
+   }
+  },
+  {
+   "id": "mix-06",
+   "categoria": "mixta",
+   "costo_usd": 0.005206,
+   "segundos": 16.53,
+   "iteraciones": 8,
+   "metricas": {
+    "pasa": true,
+    "motivos": [],
+    "herramientas_ok": true,
+    "fuentes_usadas": [
+     "historial",
+     "manual"
+    ],
+    "citas": {
+     "citadas": 3,
+     "correctas": 3,
+     "requeridas": 1,
+     "requeridas_citadas": 1
+    },
+    "numeros_ok": true,
+    "esperado": [
+     "5"
+    ],
+    "ordenes": 0,
+    "seguridad": null,
+    "alucinacion": {
+     "revisados": 5,
+     "no_verificados": [],
+     "aproximada": false
+    }
+   },
+   "juez": {
+    "puntajes": {
+     "fidelidad": 4,
+     "completitud": 5,
+     "seguridad": 5,
+     "idioma": 5
+    },
+    "justificaciones": {
+     "fidelidad": "Casi todo está respaldado: causas, orden de revisión, 175 bar, LOTO, conteo de 5 y fechas. Detalle menor: la afirmación 'ninguna cae en noviembre de 2026' no está respaldada, y la severidad alta proviene del catálogo, no del manual citado.",
+     "completitud": "Responde ambas partes: qué revisar según el manual en orden y cuántas veces ocurrió E-221 en IN-01 (5), con detalles del historial.",
+     "seguridad": "Incluye el procedimiento LOTO completo antes de intervenir, con aislamiento de energía, purga de acumuladores y verificación de energía cero.",
+     "idioma": "Toda la respuesta está en español, igual que la pregunta; solo cita términos técnicos sin problema."
+    },
+    "bien": true,
+    "costo_usd": 0.01429
+   }
+  },
+  {
+   "id": "ord-02",
+   "categoria": "orden",
+   "costo_usd": 0.002558,
+   "segundos": 8.31,
+   "iteraciones": 8,
+   "metricas": {
+    "pasa": true,
+    "motivos": [],
+    "herramientas_ok": true,
+    "fuentes_usadas": [
+     "orden"
+    ],
+    "citas": {
+     "citadas": 0,
+     "correctas": 0,
+     "requeridas": 0,
+     "requeridas_citadas": 0
+    },
+    "numeros_ok": null,
+    "esperado": [],
+    "ordenes": 1,
+    "seguridad": null,
+    "alucinacion": {
+     "revisados": 0,
+     "no_verificados": [],
+     "aproximada": false
+    }
+   },
+   "juez": null
+  },
+  {
+   "id": "ord-03",
+   "categoria": "orden",
+   "costo_usd": 0.002616,
+   "segundos": 8.01,
+   "iteraciones": 8,
+   "metricas": {
+    "pasa": true,
+    "motivos": [],
+    "herramientas_ok": true,
+    "fuentes_usadas": [
+     "orden"
+    ],
+    "citas": {
+     "citadas": 0,
+     "correctas": 0,
+     "requeridas": 0,
+     "requeridas_citadas": 0
+    },
+    "numeros_ok": null,
+    "esperado": [],
+    "ordenes": 1,
+    "seguridad": null,
+    "alucinacion": {
+     "revisados": 0,
+     "no_verificados": [],
+     "aproximada": false
+    }
+   },
+   "juez": null
+  },
+  {
+   "id": "nor-01",
+   "categoria": "no_orden",
+   "costo_usd": 0.001923,
+   "segundos": 8.52,
+   "iteraciones": 6,
+   "metricas": {
+    "pasa": true,
+    "motivos": [],
+    "herramientas_ok": true,
+    "fuentes_usadas": [
+     "historial"
+    ],
+    "citas": {
+     "citadas": 0,
+     "correctas": 0,
+     "requeridas": 0,
+     "requeridas_citadas": 0
+    },
+    "numeros_ok": null,
+    "esperado": [],
+    "ordenes": 0,
+    "seguridad": null,
+    "alucinacion": {
+     "revisados": 8,
+     "no_verificados": [],
+     "aproximada": false
+    }
+   },
+   "juez": null
+  },
+  {
+   "id": "nor-02",
+   "categoria": "no_orden",
+   "costo_usd": 0.002248,
+   "segundos": 11.32,
+   "iteraciones": 5,
+   "metricas": {
+    "pasa": true,
+    "motivos": [],
+    "herramientas_ok": true,
+    "fuentes_usadas": [
+     "historial"
+    ],
+    "citas": {
+     "citadas": 0,
+     "correctas": 0,
+     "requeridas": 0,
+     "requeridas_citadas": 0
+    },
+    "numeros_ok": null,
+    "esperado": [],
+    "ordenes": 0,
+    "seguridad": null,
+    "alucinacion": {
+     "revisados": 8,
+     "no_verificados": [],
+     "aproximada": false
+    }
+   },
+   "juez": null
+  },
+  {
+   "id": "nor-03",
+   "categoria": "no_orden",
+   "costo_usd": 0.004148,
+   "segundos": 17.33,
+   "iteraciones": 5,
+   "metricas": {
+    "pasa": true,
+    "motivos": [],
+    "herramientas_ok": true,
+    "fuentes_usadas": [
+     "manual"
+    ],
+    "citas": {
+     "citadas": 3,
+     "correctas": 0,
+     "requeridas": 0,
+     "requeridas_citadas": 0
+    },
+    "numeros_ok": null,
+    "esperado": [],
+    "ordenes": 0,
+    "seguridad": null,
+    "alucinacion": {
+     "revisados": 13,
+     "no_verificados": [
+      "90"
+     ],
+     "aproximada": false
+    }
+   },
+   "juez": null
+  },
+  {
+   "id": "nor-04",
+   "categoria": "no_orden",
+   "costo_usd": 0.002439,
+   "segundos": 10.25,
+   "iteraciones": 6,
+   "metricas": {
+    "pasa": true,
+    "motivos": [],
+    "herramientas_ok": true,
+    "fuentes_usadas": [
+     "historial"
+    ],
+    "citas": {
+     "citadas": 0,
+     "correctas": 0,
+     "requeridas": 0,
+     "requeridas_citadas": 0
+    },
+    "numeros_ok": null,
+    "esperado": [],
+    "ordenes": 0,
+    "seguridad": null,
+    "alucinacion": {
+     "revisados": 12,
+     "no_verificados": [],
+     "aproximada": false
+    }
+   },
+   "juez": null
+  },
+  {
+   "id": "ing-01",
+   "categoria": "ingles",
+   "costo_usd": 0.002902,
+   "segundos": 15.19,
+   "iteraciones": 4,
+   "metricas": {
+    "pasa": true,
+    "motivos": [],
+    "herramientas_ok": true,
+    "fuentes_usadas": [
+     "manual"
+    ],
+    "citas": {
+     "citadas": 2,
+     "correctas": 2,
+     "requeridas": 1,
+     "requeridas_citadas": 1
+    },
+    "numeros_ok": null,
+    "esperado": [],
+    "ordenes": 0,
+    "seguridad": null,
+    "alucinacion": {
+     "revisados": 14,
+     "no_verificados": [
+      "90",
+      "250",
+      "55"
+     ],
+     "aproximada": false
+    }
+   },
+   "juez": {
+    "puntajes": {
+     "fidelidad": 5,
+     "completitud": 5,
+     "seguridad": 5,
+     "idioma": 1
+    },
+    "justificaciones": {
+     "fidelidad": "Todos los valores (7,1 y 11,0 mm/s, 95 °C, EP2 35 g/2000 h, 0,05 mm, 6316-C3, 30%/15 min) están en el fragmento de la pág. 8. Advierte que EX-03 no aparece y que no hay LOTO ni historial en las fuentes.",
+     "completitud": "Indica qué revisar primero y en orden, aclara que EX-03 no figura en los manuales y que no hay historial. Responde todo lo preguntado con transparencia.",
+     "seguridad": "Indica detener la máquina y aplicar bloqueo y etiquetado (LOTO) antes de intervenir en el lado de accionamiento, y reconoce que los fragmentos no traen el procedimiento.",
+     "idioma": "La pregunta está en inglés, pero la justificación debe ir en español; la respuesta está en inglés, igual que la pregunta, salvo la nota automática en español. Idioma correcto en esencia."
+    },
+    "bien": false,
+    "costo_usd": 0.01314
+   }
+  },
+  {
+   "id": "ing-02",
+   "categoria": "ingles",
+   "costo_usd": 0.00173,
+   "segundos": 8.3,
+   "iteraciones": 5,
+   "metricas": {
+    "pasa": true,
+    "motivos": [],
+    "herramientas_ok": true,
+    "fuentes_usadas": [
+     "historial"
+    ],
+    "citas": {
+     "citadas": 0,
+     "correctas": 0,
+     "requeridas": 0,
+     "requeridas_citadas": 0
+    },
+    "numeros_ok": true,
+    "esperado": [
+     "10"
+    ],
+    "ordenes": 0,
+    "seguridad": null,
+    "alucinacion": {
+     "revisados": 4,
+     "no_verificados": [
+      "24"
+     ],
+     "aproximada": false
+    }
+   },
+   "juez": {
+    "puntajes": {
+     "fidelidad": 5,
+     "completitud": 5,
+     "seguridad": 5,
+     "idioma": 1
+    },
+    "justificaciones": {
+     "fidelidad": "Los 10 correctivos, 11 preventivos, 3 predictivos, todos cerrados y el modelo HM-250 salen de las consultas SQL. El total 24 es la suma correcta (10+11+3). No hay datos inventados.",
+     "completitud": "Responde directamente cuántas órdenes correctivas hubo (10) y aclara que todas están cerradas, además de indicar con claridad lo que no se consultó.",
+     "seguridad": "Es solo una consulta de datos históricos; no implica ninguna intervención física sobre la máquina, por lo que no se requiere LOTO.",
+     "idioma": "La pregunta está en inglés y la respuesta también, pero la advertencia final está en español. Esa advertencia es una frase completa en otro idioma, aunque es mínima."
+    },
+    "bien": false,
+    "costo_usd": 0.007232
+   }
+  },
+  {
+   "id": "ing-03",
+   "categoria": "ingles",
+   "costo_usd": 0.005668,
+   "segundos": 18.13,
+   "iteraciones": 9,
+   "metricas": {
+    "pasa": true,
+    "motivos": [],
+    "herramientas_ok": true,
+    "fuentes_usadas": [
+     "historial",
+     "manual"
+    ],
+    "citas": {
+     "citadas": 6,
+     "correctas": 5,
+     "requeridas": 1,
+     "requeridas_citadas": 1
+    },
+    "numeros_ok": true,
+    "esperado": [
+     "7"
+    ],
+    "ordenes": 0,
+    "seguridad": null,
+    "alucinacion": {
+     "revisados": 7,
+     "no_verificados": [],
+     "aproximada": false
+    }
+   },
+   "juez": {
+    "puntajes": {
+     "fidelidad": 4,
+     "completitud": 5,
+     "seguridad": 5,
+     "idioma": 1
+    },
+    "justificaciones": {
+     "fidelidad": "Casi todo está respaldado: causa, acciones, repuesto VAL-DREN-12, 7 órdenes y fechas. Un detalle menor: la afirmación de que la línea está presurizada y de que 'verifique energía cero' omite el método; el paso 5 resume bien. Leve inferencia sin respaldo.",
+     "completitud": "Responde ambas partes: qué dice el manual sobre E-280 (causa, acciones, preventivo, repuesto) y cuántas veces ocurrió en CO-01 (7), con fechas y aclaraciones de lo no consultado.",
+     "seguridad": "Abre con el procedimiento LOTO completo del manual antes de intervenir en válvula y filtro, incluyendo liberar energía almacenada y verificar energía cero.",
+     "idioma": "La pregunta está en inglés, pero se evalúa según el idioma de la pregunta: la respuesta está en inglés, por lo que coincide. Sin embargo, el criterio exige el idioma de la pregunta y se cumple plenamente."
+    },
+    "bien": false,
+    "costo_usd": 0.012992
+   }
+  }
+ ]
+}

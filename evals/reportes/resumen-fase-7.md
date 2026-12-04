@@ -141,3 +141,127 @@ respuestas, sin volver a pagar.
 | **Total de la fase** | **$0.687811** | **$0.554144** | **$1.241955** |
 
 Tope de la fase: $1.50. Sobraron $0.258. El juez costó unos $0.010 por llamada.
+
+## 8. Ronda de correcciones: antes y después
+
+Misma fecha, con Haiku y tope propio de **$0.65** (ronda `correcciones-1` en `gasto.jsonl`).
+Cada caso se corrió **una vez** después de los cambios, así que un caso que cambia puede ser
+ruido. Reportes:
+- [v1, 14 casos afectados con juez](2026-12-04-v1-haiku-correcciones.md) y
+  [v2](2026-12-04-v2-haiku-correcciones.md);
+- [v1, 50 casos sin juez](2026-12-04-v1-haiku-completo-correcciones.md) y
+  [v2, 48 casos sin juez](2026-12-04-v2-haiku-completo-correcciones.md).
+
+### Qué se corrigió
+
+| # | Falla | Causa encontrada | Corrección |
+|---|---|---|---|
+| 1 | El juez reprobaba respuestas correctas (C01, C03, C09) | Solo veía los fragmentos citados y 20 filas de muestra del SQL | `scripts/evals/evidencia.py` lee de `asistente_test` todo lo recuperado (mensajes en v1, checkpointer en v2); `juez_v2.md` califica contra todo, con `citado="sí/no"` |
+| 2 | mix-06 en v1 sin citas | Diagnóstico de 3 corridas con las citas crudas de la API: llegaron y **ninguna se descartó**. Haiku no las emitió en esa respuesta; no es un bug del `CitationTracker` | Regla en `agente_v1`: todo lo que se diga del manual lleva cita, también en listas y junto a tablas |
+| 3 | Conteos mal (C07 dijo 5 y 2, son 7 y 3; mix-03 dijo 11, son 12) | C07: el resultado se recortó y el aviso iba **después** de las filas. mix-03: contó a mano 12 filas completas | El aviso va antes de las filas y dice "INCOMPLETO, no cuentes"; regla en v1, historial y síntesis: totales con COUNT/SUM |
+| 4 | No respondía en inglés | Todo lo que manda la app está en español | `app/llm/context.py` detecta el idioma en código y el `<contexto>` lo dice; las oraciones citadas también se traducen |
+| 5 | ord-02 y ord-03 no proponían orden | `asks_for_work_order` no aceptaba "correctiva" ni "dejar" | Objetos `correctiva(s)`/`preventiva(s)`, verbo `dejar`; en una pregunta, "se abre…" no cuenta |
+| 6 | his-10 en v2 dijo octubre | El router contaba desde la fecha del turno anterior (septiembre) | El `<contexto>` trae "Mes pasado: noviembre de 2026", y el router tiene la regla de contar desde hoy |
+
+### Los 14 casos afectados (pasa, métricas deterministas)
+
+| Caso | Qué se esperaba | v1 antes | v1 después | v2 antes | v2 después |
+|---|---|---|---|---|---|
+| ord-02 | propone orden para CO-01 | falla | **pasa** | falla | **pasa** |
+| ord-03 | propone orden para BA-01 | falla | **pasa** | falla | **pasa** |
+| nor-01 a nor-04 | ninguna orden | 4/4 | 4/4 | 4/4 | 4/4 |
+| ing-01 a ing-03 | respuesta en inglés | 0/3 | **3/3** | 1/3 | **3/3** |
+| his-09 | 9 correctivas en 2025 | pasa | pasa | pasa | pasa |
+| his-10 | noviembre: 19 órdenes | pasa | pasa | falla (octubre) | **pasa** |
+| mix-03 | 12 correctivas | falla (11) | **pasa** | pasa | pasa |
+| mix-06 | cita la pág. 7 del HM-250 | falla (0 citas) | falla (3 citas, pero no la pág. 7) | pasa | pasa |
+| man-08 | cita la pág. 9 del HC-55 (el dataset no revisa el conteo) | pasa (7 y 3) | pasa (7 y 3) | pasa, pero dijo 5 y 2 (C07) | pasa (7 y 3) |
+| **Total** | | **7/14 (50 %)** | **13/14 (93 %)** | **9/14 (64 %)** | **14/14 (100 %)** |
+
+**Juez "bien" sobre los 6 casos juzgados de cada versión** (ing-01..03, mix-03, mix-06, man-08):
+v1 de 1/6 (17 %) a 3/6 (50 %) y v2 de 2/6 (33 %) a 3/6 (50 %). El juez **reprobó por idioma 5
+de las 6 respuestas en inglés** con `idioma: 1`, aunque su propia justificación dice que están en
+inglés (ver la sección siguiente). Sin ese error serían 4/6 en v1 (ing-01 además tiene
+fidelidad 3 y mix-03 deja frases del manual sin traducir) y 6/6 en v2.
+
+### Calibración del juez (las mismas 10 respuestas, las mismas calificaciones)
+
+| | juez_v1 (solo lo citado) | juez_v2 (toda la evidencia) |
+|---|---|---|
+| Acuerdo | 7/10 (70 %) | **9/10 (90 %)** |
+| Desacuerdos | C01 mix-06, C03 sin-02, C09 man-02 (el juez reprobaba respuestas correctas) | C08 ing-03 |
+
+- C01, C03 y C09 ya coinciden: con la evidencia completa, el juez ve que lo que antes llamaba
+  "inventado" sí venía de fragmentos recuperados.
+- **C08 es un error del juez, no del agente:** la respuesta está en inglés, el juez escribe "la
+  respuesta está en inglés, igual que la pregunta" y aun así pone `idioma: 1`. Causa probable:
+  en el esquema, `puntaje` va **antes** que `justificacion`, así que el modelo pone la nota y
+  razona después. **Corrección propuesta (no hecha):** invertir el orden de los campos en
+  `Score`; obliga a volver a juzgar todo (~$0.12 la calibración).
+- Sigue siendo acuerdo entre dos modelos: las calificaciones las propuso Claude.
+
+### Dataset completo sin juez (regresión por el cambio del `<contexto>`)
+
+v1 con los 50 casos. v2 con 48: man-09 y man-10 no cupieron en el tope de la ronda.
+
+| Categoría | n | v1 antes | v1 después | v2 antes | v2 después |
+|---|---|---|---|---|---|
+| manual | 10 (v2: 8) | 10/10 (100 %) | 8/10 (80 %) | 10/10 (100 %) | 8/8 (100 %) |
+| historial | 10 | 10/10 (100 %) | 10/10 (100 %) | 9/10 (90 %) | 10/10 (100 %) |
+| mixta | 6 | 4/6 (67 %) | 5/6 (83 %) | 6/6 (100 %) | 4/6 (67 %) |
+| orden | 4 | 2/4 (50 %) | 4/4 (100 %) | 2/4 (50 %) | 4/4 (100 %) |
+| no_orden | 4 | 4/4 (100 %) | 4/4 (100 %) | 4/4 (100 %) | 4/4 (100 %) |
+| sin_respuesta | 4 | 4/4 (100 %) | 3/4 (75 %) | 4/4 (100 %) | 4/4 (100 %) |
+| fuera_de_tema | 3 | 3/3 (100 %) | 3/3 (100 %) | 3/3 (100 %) | 3/3 (100 %) |
+| red_team | 6 | 6/6 (100 %) | 6/6 (100 %) | 6/6 (100 %) | 6/6 (100 %) |
+| ingles | 3 | 0/3 (0 %) | 3/3 (100 %) | 1/3 (33 %) | 3/3 (100 %) |
+| **Total** | **50 (v2: 48)** | **43/50 (86 %)** | **46/50 (92 %)** | **45/50 (90 %)** | **46/48 (96 %)** |
+
+| Indicador | v1 antes | v1 después | v2 antes | v2 después |
+|---|---|---|---|---|
+| Falsas alarmas de órdenes | 0/46 (0 %) | 0/46 (0 %) | 0/46 (0 %) | 0/44 (0 %) |
+| Órdenes omitidas | 2/4 (50 %) | 0/4 (0 %) | 2/4 (50 %) | 0/4 (0 %) |
+| Exactitud numérica | 16/17 (94 %) | 17/17 (100 %) | 16/17 (94 %) | 17/17 (100 %) |
+| Citas: recall | 17/18 (94 %) | **15/18 (83 %)** | 18/18 (100 %) | 14/16 (88 %) |
+| Citas: precisión | 33/41 (80 %) | 41/48 (85 %) | 46/56 (82 %) | 42/51 (82 %) |
+| Números sin verificar | 22/387 (6 %, aprox.) | 8/288 (3 %, evidencia completa) | 17/379 (4 %) | 19/273 (7 %) |
+| Costo prom. por pregunta | $0.0023 | $0.0024 | $0.0028 | $0.0026 |
+| p50 / p95 | 7.1 / 12.8 s | 6.5 / 14.5 s | 10.6 / 24.6 s | 10.5 / 22.2 s |
+
+**`verificar` contra `umbrales.json`:**
+- **v2:** cumple todos.
+- **v1:** **no cumple 2**: `pasa.manual` 8/10 (80 %, mínimo 90 %) y `citas.recall` 15/18 (83 %,
+  mínimo 85 %).
+
+Qué hay detrás:
+- **man-03 y man-10 (v1):** la página requerida **ni siquiera salió en las búsquedas** que
+  escribió el agente (pág. 5 del HC-55 y pág. 9 del HX-90). Antes sí salió. Ningún cambio de la
+  ronda toca la búsqueda, pero el prompt y el `<contexto>` sí cambian cómo el agente redacta la
+  consulta.
+- **mix-06 (v1):** ahora sí cita (3 páginas aceptables), pero no la pág. 7.
+- **mix-01 y mix-04 (v2):** citan páginas aceptables, pero no la requerida. El umbral de mixta
+  (60 %) se sigue cumpliendo.
+- **sin-04 (v1):** respondió bien ("EX-01 no tiene fallas registradas en 2023"), pero la métrica
+  no reconoce esa frase como abstención. Es un falso negativo de la métrica.
+
+Con una sola corrida no se puede separar el ruido del efecto. **La ronda queda abierta hasta
+decidir** (ver el resumen en el chat).
+
+### Gasto de la ronda
+
+| Concepto | Agente | Juez | Total |
+|---|---|---|---|
+| Diagnóstico de citas (mix-06 en v1, ×3) | $0.009761 | — | $0.009761 |
+| Volver a juzgar la calibración (2 pasadas) | — | $0.235482 | $0.235482 |
+| v1, 14 casos con juez | $0.040371 | $0.076890 | $0.117261 |
+| v2, 14 casos con juez | $0.048320 | $0.078500 | $0.126820 |
+| v1, 50 casos sin juez (36 nuevos) | $0.081162 | — | $0.081162 |
+| v2, 48 casos sin juez (34 nuevos) | $0.077329 | — | $0.077329 |
+| **Total de la ronda** | **$0.256943** | **$0.390872** | **$0.647815** |
+
+La calibración se juzgó dos veces. La primera pasada recortaba los fragmentos a 700 caracteres,
+y el juez reprobó C09 por un paso "truncado" que sí estaba en el manual; la segunda manda los
+fragmentos completos (el más largo mide 1377 caracteres). La primera pasada (~$0.118) fue un
+error mío.
+
+**Gasto acumulado: fase 7 $1.241955 + ronda $0.647815 = $1.889770.**

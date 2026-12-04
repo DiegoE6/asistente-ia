@@ -286,7 +286,7 @@ ya existían, y **solo en `asistente_test`**:
 |---|---|
 | `evals/casos.jsonl` | El golden dataset |
 | `evals/umbrales.json` | Los mínimos de regresión |
-| `evals/calibracion.md` y `evals/calibracion-juez.json` | La calibración del juez |
+| `evals/calibracion.md`, `evals/calibracion-juez.json` y `calibracion-juez-anterior.json` | La calibración del juez (veredicto actual y el de `juez_v1`) |
 | `evals/reportes/` | Reportes de cada corrida, comparaciones y `resumen-fase-7.md` |
 | `scripts/evals/casos.py` | Carga el dataset y calcula los valores esperados |
 | `scripts/evals/ejecutar.py` | Prepara `asistente_test`, registra el boletín, corre los casos y la búsqueda |
@@ -295,6 +295,38 @@ ya existían, y **solo en `asistente_test`**:
 | `scripts/evals/gasto.py` | Estimación, topes, libro de gasto y caché |
 | `scripts/evals/reporte.py` | Arma el reporte |
 | `scripts/evals/run.py`, `comparar.py`, `verificar.py` y `calibrar.py` | Los comandos |
-| `app/prompts/juez_v1.md` | La rúbrica del juez |
+| `app/prompts/juez_v1.md` y `juez_v2.md` | La rúbrica del juez (v2: con toda la evidencia) |
+| `scripts/evals/evidencia.py` | Lee de `asistente_test` todo lo que el agente recuperó |
 | `tests/test_evals.py` | 24 pruebas con resultados falsos ($0) |
 | `.github/workflows/evals.yml` | El workflow manual |
+
+## Ronda de correcciones
+
+Después de calibrar al juez (acuerdo de 7/10) se corrigieron seis fallas y se volvió a medir.
+El antes y después, el gasto ($0.647815 de un tope de $0.65) y los umbrales que no se cumplen
+están en la sección 8 de `evals/reportes/resumen-fase-7.md`.
+
+| Cambio | Dónde |
+|---|---|
+| El juez ve todo lo que el agente recuperó, citado o no | `scripts/evals/evidencia.py`, `app/prompts/juez_v2.md` (`juez_v1` queda igual) |
+| `<contexto>` con el mes pasado y el idioma de la pregunta, en v1 y v2 | `app/llm/context.py` |
+| Totales con COUNT/SUM; el aviso de recorte va antes de las filas | `agente_v1`, `agente_historial_v1`, `sintesis_v1`, `app/agent/sql_guard.py` |
+| Órdenes coloquiales ("levántale una correctiva", "déjalo en orden") | `app/agent/tools/work_orders.py` |
+| Fechas relativas desde hoy en el router | `router_v1` |
+| Gasto por ronda con su propio tope | `scripts/evals/gasto.py` (`ROUND_CAPS`), opción `--ronda` |
+
+Los prompts se editaron en su lugar, como en la fase 5. Solo el juez tiene versión nueva, para
+poder comparar los dos.
+
+Comandos nuevos:
+
+```bash
+uv run python -m scripts.evals.run --objetivo v1 --casos ord-02,ord-03 --juez --ronda correcciones-1
+uv run python -m scripts.evals.calibrar --rejuzgar --ronda correcciones-1   # mismas respuestas, juez actual
+```
+
+`--rejuzgar` usa la caché del juez: solo paga las respuestas cuya entrada al juez cambió. Si la
+llamada cambia, guarda el primer veredicto en `calibracion-juez-anterior.json`.
+
+**Escrituras:** ninguna nueva en el código de la app. La evidencia se lee con SELECT sobre
+`mensajes` y con la lectura del checkpointer, siempre en `asistente_test`.

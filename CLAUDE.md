@@ -115,6 +115,6 @@ uv run python -m scripts.evals.verificar  # último reporte contra evals/umbrale
 ## Estado actual
 
 Fase 7 terminada (evals: golden dataset de 50 casos, runner contra `asistente_test` con control
-de gasto y caché, métricas deterministas, juez Sonnet 5.5 pendiente de calibrar, umbrales de
+de gasto y caché, métricas deterministas, juez Sonnet 5.5 calibrado con 9/10 de acuerdo tras la ronda de correcciones, umbrales de
 regresión y workflow manual; resultados en `evals/reportes/resumen-fase-7.md`, ver
 `docs/fase-7-evals.md`). Siguiente: fase 8 (observabilidad y costo).

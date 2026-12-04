@@ -23,4 +23,4 @@ No hay PRs que aprobar. El CI de GitHub corre en cada push (pestaña **Actions**
 | 5 | [fase-5-multi-agente.md](fase-5-multi-agente.md) | ✅ Terminada |
 | 6 | [fase-6-frontend.md](fase-6-frontend.md) | ✅ Terminada |
 | 7 | [fase-7-evals.md](fase-7-evals.md) | ✅ Terminada |
-| 8 | [fase-8-observabilidad.md](fase-8-observabilidad.md) | Pendiente |
+| 8 | [fase-8-observabilidad.md](fase-8-observabilidad.md) | ✅ Terminada |

@@ -81,10 +81,12 @@ app/
   agent/           ciclo del agente, herramientas, SQL de solo lectura, memoria y borradores
   graph/           grafo multi-agente (LangGraph): estado, router, sub-agentes, síntesis,
                    aprobación, revisión de salida y checkpointer
+  observability/   trace id por petición, trazas OpenTelemetry, bitácora de llamadas a Claude,
+                   feedback y métricas
   prompts/         system prompts versionados (nombre_v1.md)
   routers/         endpoints, un archivo por tema
 web/               interfaz en Next.js (App Router, TypeScript, Tailwind): chat, órdenes,
-                   manuales y fuentes; habla con la API por rewrites /api/*
+                   manuales, fuentes y métricas; habla con la API por rewrites /api/*
 migrations/        SQL numerado (001_inicial.sql, ...)
 scripts/           generadores de datos de ejemplo y evaluaciones (uv run python -m scripts.<nombre>)
   evals/           runner de evals: casos, métricas, juez, gasto, reporte, comparar y verificar
@@ -108,13 +110,17 @@ docker compose up --build        # todo en Docker
 cd web && npm run dev            # interfaz en http://localhost:3000 (API en :8000)
 cd web && npm run lint && npm run typecheck && npm test && npm run build
 docker compose --profile web up --build   # API + interfaz en Docker
+docker compose --profile obs up -d phoenix # visor de trazas en http://localhost:6006
+uv run python -m scripts.retencion --simular   # retención de bitácora y checkpoints
 uv run python -m scripts.evals.run --objetivo v1 --modelo haiku   # evals (cuesta dinero)
 uv run python -m scripts.evals.verificar  # último reporte contra evals/umbrales.json
 ```
 
 ## Estado actual
 
-Fase 7 terminada (evals: golden dataset de 50 casos, runner contra `asistente_test` con control
-de gasto y caché, métricas deterministas, juez Sonnet 5.5 (`juez_v3`) calibrado con 10/10 de acuerdo tras la ronda de correcciones, umbrales de
-regresión y workflow manual; resultados en `evals/reportes/resumen-fase-7.md`, ver
-`docs/fase-7-evals.md`). Siguiente: fase 8 (observabilidad y costo).
+Fase 8 terminada (observabilidad y costo: bitácora `bitacora_llm` con escritura en segundo
+plano, trace id en `X-Trace-Id`, trazas OpenTelemetry hacia Phoenix (perfil `obs`), prompt
+caching (−37 % costo en v1, −14 % en v2), routing a Sonnet medido y apagado (juez 3/7 → 6/7 a
+×13 de costo), reranker configurable y apagado, `buscar_manual` en inglés con código→modelo,
+feedback 👍/👎 y página Métricas, retención con `scripts/retencion.py`; ver
+`docs/fase-8-observabilidad.md`). Siguiente: fase 9 (servidor MCP).

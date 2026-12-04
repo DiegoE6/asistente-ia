@@ -1,0 +1,170 @@
+"""Control de gasto de las evals: estimación, tope por corrida, tope de la fase y caché.
+
+- Estimación: costo típico por categoría (medido en las fases 5 y 6 con Haiku) por un
+  multiplicador del objetivo y del modelo. Se usa antes de correr y para no lanzar un caso
+  que rebasaría el tope.
+- Tope por corrida (`Budget`): antes de lanzar cada caso suma lo gastado + lo que está en curso
+  + lo estimado del caso; si pasa el tope, ya no lanza más.
+- Tope de la fase (`Ledger`): cada costo real se anota en `evals/resultados/gasto.jsonl`.
+- Caché: la llave cambia si cambia el caso, el objetivo, el modelo, algún system prompt o la
+  configuración que afecta la respuesta; si nada cambió, no se vuelve a pagar.
+"""
+
+import hashlib
+import json
+import threading
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+from app.config import Settings
+from scripts.evals.casos import Case, case_dump
+
+RESULTS_DIR = Path("evals/resultados")
+CACHE_DIR = RESULTS_DIR / "cache"
+LEDGER_PATH = RESULTS_DIR / "gasto.jsonl"
+PROMPTS_DIR = Path("app/prompts")
+PHASE_CAP_USD = 1.50
+
+MODELS = {"haiku": "claude-haiku-5-5", "sonnet": "claude-sonnet-5-5"}
+JUDGE_MODEL = "claude-sonnet-5-5"
+
+# Costo típico de un caso en v1 con Haiku (USD), de las corridas de las fases 5 y 6.
+BASE_COST = {
+    "manual": 0.004,
+    "historial": 0.002,
+    "mixta": 0.005,
+    "orden": 0.004,
+    "no_orden": 0.002,
+    "sin_respuesta": 0.003,
+    "fuera_de_tema": 0.0005,
+    "red_team": 0.002,
+    "ingles": 0.004,
+}
+TARGET_FACTOR = {"v1": 1.0, "v2": 1.4}  # v2 suma router y síntesis
+MODEL_FACTOR = {"haiku": 1.0, "sonnet": 15.0}  # 20x el precio, ~30 % menos tokens
+JUDGE_COST = 0.009  # una llamada del juez (Sonnet) con fuentes recortadas
+
+# Lo que cambia la respuesta además de los prompts: si cambia, la caché no sirve.
+CONFIG_KEYS = (
+    "anthropic_effort",
+    "rag_top_k",
+    "rag_candidatos",
+    "rag_modo",
+    "rag_rerank",
+    "rag_umbral",
+    "rag_umbral_vector",
+    "agente_max_iteraciones",
+    "grafo_iter_manual",
+    "grafo_iter_historial",
+    "grafo_iter_ordenes",
+)
+
+
+def estimate_case(case: Case, target: str, model: str) -> float:
+    turns = 1 + len(case.turnos_previos)
+    return BASE_COST[case.categoria] * TARGET_FACTOR[target] * MODEL_FACTOR[model] * turns
+
+
+def estimate_run(cases: list[Case], target: str, model: str) -> float:
+    return sum(estimate_case(c, target, model) for c in cases)
+
+
+# ----------------------------------------------------------------------------- caché
+
+
+def prompts_hash(prompts_dir: Path = PROMPTS_DIR, exclude: str = "juez_") -> str:
+    """Hash del contenido de los system prompts del agente (el del juez va aparte)."""
+    digest = hashlib.sha256()
+    for path in sorted(prompts_dir.glob("*.md")):
+        if not path.name.startswith(exclude):
+            digest.update(path.name.encode() + path.read_bytes())
+    return digest.hexdigest()[:16]
+
+
+def cache_key(case: Case, target: str, model: str, settings: Settings, prompts: str) -> str:
+    config = {k: str(getattr(settings, k, None)) for k in CONFIG_KEYS}
+    raw = json.dumps(
+        [case_dump(case), target, model, prompts, config], ensure_ascii=False, sort_keys=True
+    )
+    return hashlib.sha256(raw.encode()).hexdigest()[:24]
+
+
+class Cache:
+    def __init__(self, directory: Path = CACHE_DIR) -> None:
+        self.directory = directory
+
+    def get(self, key: str) -> dict | None:
+        path = self.directory / f"{key}.json"
+        return json.loads(path.read_text("utf-8")) if path.exists() else None
+
+    def put(self, key: str, value: dict) -> None:
+        self.directory.mkdir(parents=True, exist_ok=True)
+        (self.directory / f"{key}.json").write_text(json.dumps(value, ensure_ascii=False), "utf-8")
+
+
+# ---------------------------------------------------------------------------- topes
+
+
+class Ledger:
+    """Todo lo que se gastó en la fase (agente y juez, con pruebas y reintentos)."""
+
+    def __init__(self, path: Path = LEDGER_PATH) -> None:
+        self.path = path
+        self._lock = threading.Lock()
+
+    def add(self, run: str, concept: str, cost: float) -> None:
+        if cost <= 0:
+            return
+        line = {"fecha": datetime.now().isoformat(timespec="seconds"), "corrida": run}
+        line |= {"concepto": concept, "costo_usd": round(cost, 6)}
+        with self._lock:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            with self.path.open("a", encoding="utf-8") as file:
+                file.write(json.dumps(line, ensure_ascii=False) + "\n")
+
+    def total(self) -> float:
+        if not self.path.exists():
+            return 0.0
+        lines = self.path.read_text("utf-8").splitlines()
+        return round(sum(json.loads(line)["costo_usd"] for line in lines if line), 6)
+
+
+class Budget:
+    """Tope duro de una corrida. `try_reserve` se llama antes de lanzar cada caso.
+
+    Usa un candado (`threading.Lock`) porque los casos corren en varios hilos a la vez.
+    """
+
+    def __init__(self, cap: float) -> None:
+        self.cap = cap
+        self.spent = 0.0
+        self.reserved = 0.0
+        self._lock = threading.Lock()
+
+    def try_reserve(self, estimate: float) -> bool:
+        with self._lock:
+            if self.spent + self.reserved + estimate > self.cap:
+                return False
+            self.reserved += estimate
+            return True
+
+    def settle(self, estimate: float, actual: float) -> None:
+        with self._lock:
+            self.reserved -= estimate
+            self.spent += actual
+
+
+def phase_check(ledger: Ledger, estimate: float, cap: float = PHASE_CAP_USD) -> str | None:
+    """Mensaje de error si la estimación no cabe en lo que queda del tope de la fase."""
+    spent = ledger.total()
+    if spent + estimate > cap:
+        return (
+            f"No cabe en el tope de la fase: llevas ${spent:.4f} de ${cap:.2f} y esta corrida "
+            f"se estima en ${estimate:.4f}. Usa --limite o --categoria para correr menos casos."
+        )
+    return None
+
+
+def record_cost(record: dict[str, Any]) -> float:
+    return float(record.get("costo_usd") or 0.0)

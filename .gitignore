@@ -25,3 +25,6 @@ Thumbs.db
 # skills-lock.json); el código es de terceros y no se sube.
 .agents/
 .claude/skills/
+
+# Resultados crudos y caché de las evals (los reportes en evals/reportes sí se suben)
+evals/resultados/

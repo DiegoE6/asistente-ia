@@ -45,6 +45,23 @@ services:
     depends_on:
       - api
 
+  # Visor de trazas (opcional): docker compose --profile obs up -d phoenix
+  # Interfaz en http://localhost:6006; la app manda las trazas por OTLP/HTTP a
+  # OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:6006 (o http://phoenix:6006 dentro de Docker).
+  # Todo queda en esta máquina: Phoenix guarda las trazas en su volumen (SQLite).
+  phoenix:
+    profiles: ["obs"]
+    image: arizephoenix/phoenix:version-22.1.0
+    environment:
+      PHOENIX_WORKING_DIR: /mnt/data
+      PHOENIX_TELEMETRY_ENABLED: "false"
+    ports:
+      - "6006:6006"
+    volumes:
+      - phoenix:/mnt/data
+    mem_limit: 1g
+
 volumes:
   pgdata:
   modelos:
+  phoenix:

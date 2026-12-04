@@ -183,3 +183,65 @@ def test_advisory_lock_por_conversacion(test_url):
         third.close()
     finally:
         second.close()
+
+
+def _age(test_url, thread_id: str) -> None:
+    """Hace que todos los checkpoints del hilo parezcan de 2020."""
+    with connect_checkpointer(test_url) as conn:
+        conn.execute(
+            "update checkpoints set checkpoint = jsonb_set(checkpoint, '{ts}',"
+            " '\"2020-01-01T00:00:00+00:00\"') where thread_id = %s",
+            (thread_id,),
+        )
+
+
+def test_retencion_respeta_aprobaciones_pendientes(test_url, thread_ids, example_plant):
+    from scripts.retencion import purge_checkpoints
+
+    store = FakeStore(fragments=None)
+    llm = FakeGraphClient()
+    finished = store.conversations.create(None, "multiagente_v1")
+    pending = store.conversations.create(None, "multiagente_v1")
+    thread_ids.extend([str(finished.id), str(pending.id)])
+    llm.script(router=[route()], sintesis=[reply(text("Hola."))])
+    _run(test_url, store, llm, finished.id, {"mensaje": "hola"}, example_plant)
+    llm.script(
+        router=[route("orden", equipo="EX-03")],
+        sintesis=[reply(text("Prepararé la orden."))],
+        ordenes=[
+            reply(
+                tool(
+                    "proponer_orden",
+                    {
+                        "equipo_codigo": "EX-03",
+                        "tipo": "correctiva",
+                        "descripcion": "Revisar rodamiento",
+                        "prioridad": "alta",
+                        "justificacion": "Pedido del técnico",
+                    },
+                )
+            ),
+            reply(text("Pendiente de aprobación.")),
+        ],
+    )
+    events = _run(
+        test_url, store, llm, pending.id, {"mensaje": "abre una orden para EX-03"}, example_plant
+    )
+    assert any(name == "aprobacion_requerida" for name, _ in events)
+    _age(test_url, str(finished.id))
+    _age(test_url, str(pending.id))
+
+    # Simular no borra nada.
+    purged, kept = purge_checkpoints(test_url, 30, simulate=True)
+    assert purged >= 1 and kept >= 1
+    purge_checkpoints(test_url, 30, simulate=False)
+
+    with connect_checkpointer(test_url) as conn:
+        left = {
+            row["thread_id"]
+            for row in conn.execute(
+                "select distinct thread_id from checkpoints where thread_id = any(%s)",
+                ([str(finished.id), str(pending.id)],),
+            )
+        }
+    assert left == {str(pending.id)}  # la orden pendiente se puede seguir aprobando

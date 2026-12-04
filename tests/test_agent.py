@@ -487,6 +487,21 @@ def test_lista_de_conversaciones_y_turnos(agent_client, agent_llm):
         ("Gracias", "De nada."),
     ]
     assert turns[0]["uso"]["costo_usd"] > 0
+    assert turns[0]["uso"]["trace_id"] == last(first, "uso")["trace_id"]  # para votar al recargar
     assert agent_client.get("/v1/conversaciones?limite=1&desde=1").json() == []
     missing = agent_client.get(f"/v1/conversaciones/{uuid4()}/turnos")
     assert missing.status_code == 404
+
+
+def test_buscar_manual_traduce_codigo_de_planta_a_modelo(agent_client, agent_llm, hx90):
+    # Fase 8: EX-03 es una extrusora HX-90 en la planta de ejemplo; antes filtraba por "EX-03",
+    # que no es modelo de ningún manual, y regresaba 0 fragmentos.
+    agent_llm.messages.script = [
+        reply(tool("buscar_manual", {"consulta": "E-214 bearing", "equipo_modelo": "EX-03"})),
+        reply(text("Listo.")),
+    ]
+
+    events = ask(agent_client, "¿qué reviso en la EX-03 con la E-214?")
+
+    result = [d for n, d in events if n == "resultado"][0]
+    assert "HX-90" in result["resumen"]

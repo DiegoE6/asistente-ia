@@ -7,15 +7,13 @@ su conclusión, las consultas SQL con sus resultados, los fragmentos de manual y
 (todo el texto que regresaron las herramientas) para la revisión de salida.
 """
 
-import sqlite3
-from contextlib import closing
-from pathlib import Path
 from typing import Any
 
 from langgraph.runtime import Runtime
 
 from app.agent.tool_loop import LoopResult, drain, tool_loop
 from app.agent.tools import Tool, ToolContext, TurnState, history, manual, work_orders
+from app.agent.tools.manual import equipment_model
 from app.graph.deps import GraphDeps, context_block, emitter
 from app.graph.state import GraphState
 from app.llm.prompts import (
@@ -24,7 +22,6 @@ from app.llm.prompts import (
     ORDERS_AGENT_PROMPT,
     load_prompt,
 )
-from app.sources.readonly import open_readonly
 
 MANUAL_TOOLS: list[Tool] = [manual.TOOL]
 HISTORY_TOOLS: list[Tool] = [history.DESCRIBE_TOOL, history.QUERY_TOOL]
@@ -81,22 +78,6 @@ def _run(
         prompt_version=prompt_version,
     )
     return drain(loop, emitter(agent)), turn_state
-
-
-def equipment_model(path: Path, code: str) -> str | None:
-    """El modelo del equipo según la base activa (solo lectura), o None si no se puede saber.
-
-    Con el modelo, el agente del manual filtra la búsqueda a SU manual en vez de buscar en
-    todos. Si la base no tiene tabla `equipos` (bases subidas), simplemente no hay pista.
-    """
-    try:
-        with closing(open_readonly(path)) as conn:
-            row = conn.execute(
-                "select modelo from equipos where upper(codigo) = upper(?) limit 1", (code,)
-            ).fetchone()
-    except sqlite3.Error:
-        return None
-    return str(row[0]) if row and row[0] else None
 
 
 def _usage(node: str, deps: GraphDeps, result: LoopResult) -> dict[str, Any]:

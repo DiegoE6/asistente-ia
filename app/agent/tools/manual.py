@@ -4,29 +4,57 @@ Los fragmentos regresan como bloques `search_result` dentro del tool_result: as�
 nativas de la API funcionan igual que en /v1/manuales/preguntar.
 """
 
+import sqlite3
+from contextlib import closing
+from pathlib import Path
+
 from fastapi import HTTPException
 from pydantic import BaseModel, Field
 
 from app.agent.tools.base import Tool, ToolContext, ToolOutcome
 from app.rag.answer import search_block
 from app.rag.search import SearchRequest, search
+from app.sources.readonly import open_readonly
 
 
 class SearchManualInput(BaseModel):
     consulta: str = Field(
         min_length=1,
         max_length=500,
-        description="Qué buscar en los manuales; puede ir en español (los manuales están en "
-        "inglés y la búsqueda es multilingüe). Incluye códigos de alarma o de parte si los hay.",
+        description="Qué buscar en los manuales, escrito en inglés (los manuales están en "
+        "inglés): traduce la pregunta completa, sin mezclar palabras en español. Incluye códigos "
+        "de alarma o de parte si los hay.",
     )
     equipo_modelo: str | None = Field(
         default=None,
-        description="Modelo del equipo para filtrar (p. ej. HX-90), como aparece en la columna "
-        "`modelo` de la tabla de equipos. Omítelo si no lo sabes.",
+        description="Modelo o código del equipo para filtrar (p. ej. HX-90 o EX-03). Pásalo "
+        "siempre que la pregunta nombre un equipo: un código de planta se traduce solo a su "
+        "modelo. Omítelo si la pregunta no nombra ninguno.",
     )
 
 
+def equipment_model(path: Path, code: str) -> str | None:
+    """El modelo del equipo según la base activa (solo lectura), o None si no se puede saber.
+
+    Con el modelo, el agente del manual filtra la búsqueda a SU manual en vez de buscar en
+    todos. Si la base no tiene tabla `equipos` (bases subidas), simplemente no hay pista.
+    """
+    try:
+        with closing(open_readonly(path)) as conn:
+            row = conn.execute(
+                "select modelo from equipos where upper(codigo) = upper(?) limit 1", (code,)
+            ).fetchone()
+    except sqlite3.Error:
+        return None
+    return str(row[0]) if row and row[0] else None
+
+
 def run(params: SearchManualInput, context: ToolContext) -> ToolOutcome:
+    # Fase 8: si llega un código de planta (IN-01) en vez del modelo (HM-250), se traduce;
+    # antes filtraba por un modelo que no existe y la búsqueda regresaba 0 fragmentos.
+    model = params.equipo_modelo
+    if model:
+        model = equipment_model(context.source_path, model) or model
     try:
         embedder = context.load_embedder()
     except HTTPException as exc:
@@ -36,7 +64,7 @@ def run(params: SearchManualInput, context: ToolContext) -> ToolOutcome:
         context.fragments,
         embedder,
         context.load_reranker,
-        SearchRequest(consulta=params.consulta, equipo_modelo=params.equipo_modelo),
+        SearchRequest(consulta=params.consulta, equipo_modelo=model),
     )
     if not found.relevante or not found.resultados:
         return ToolOutcome(

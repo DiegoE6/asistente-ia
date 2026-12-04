@@ -33,6 +33,7 @@ class TurnUsage(BaseModel):
     tokens_entrada: int = 0
     tokens_salida: int = 0
     costo_usd: float = 0.0
+    trace_id: str | None = None  # fase 8: el de la respuesta final, para votar al recargar
 
 
 class Turn(BaseModel):
@@ -91,6 +92,7 @@ def build_turns(messages: list[StoredMessage]) -> list[Turn]:
             usage.tokens_entrada += int(uso.get("tokens_entrada", 0))
             usage.tokens_salida += int(uso.get("tokens_salida", 0))
             usage.costo_usd += float(uso.get("costo_usd", 0.0))
+            usage.trace_id = uso.get("trace_id") or usage.trace_id
         turns.append(
             Turn(
                 pregunta=question_text(start.contenido) if start.rol == "user" else "",

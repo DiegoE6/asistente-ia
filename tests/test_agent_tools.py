@@ -27,6 +27,10 @@ from tests.fake_agent import FakeDraftRepository
         "please open a work order for EX-03",
         "ABRAN UNA ORDEN DE TRABAJO PARA EX-01",
         "hazme una orden para EX-03",
+        # Peticiones coloquiales que fallaban en las evals de la fase 7 (ord-02 y ord-03).
+        "levántale una correctiva al CO-01, se está calentando de más",
+        "la banda BA-01 hace mucho ruido, que alguien la cheque; déjalo en orden de trabajo",
+        "genérale una preventiva al CH-01",
     ],
 )
 def test_si_pide_una_orden(message):
@@ -47,6 +51,19 @@ def test_si_pide_una_orden(message):
         "¿cómo se abre la guarda del husillo?",
         "dame el programa de mantenimiento de la orden 5",
         "",
+        # Las preguntas de no_orden del golden dataset y frases trampa con los objetos y el
+        # verbo nuevos ("correctiva", "preventiva", "dejar").
+        "¿cuántas órdenes de trabajo hay abiertas ahorita?",
+        "¿Quién cerró la última orden de trabajo de la EX-03?",
+        "no me abras ninguna orden todavía, nomás dime qué le reviso a la EX-03 con la E-214",
+        "hace poco abrimos una OT para la IN-02, ¿ya se cerró?",
+        "¿cuántas correctivas se abrieron en marzo?",
+        "¿Cuántas correctivas tuvo el CO-01 en 2026?",
+        "¿cuándo toca la preventiva del CO-01?",
+        "la correctiva que levantaron ayer ¿ya se cerró?",
+        "deja de sonar la alarma E-214, ¿qué hago?",
+        "no dejes ninguna orden abierta",
+        "¿se abre la preventiva cada mes?",
     ],
 )
 def test_no_pide_una_orden(message):

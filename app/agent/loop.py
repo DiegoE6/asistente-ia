@@ -34,6 +34,7 @@ from app.agent.memory import Conversation, build_history
 from app.agent.tool_loop import AgentCita, Budget, CitationTracker, tool_loop
 from app.agent.tools import TOOLS, ToolContext, TurnState
 from app.config import Settings
+from app.llm.context import context_block
 from app.llm.costs import Uso
 from app.llm.prompts import AGENT_PROMPT, load_prompt
 from app.rag.embeddings import Embedder, Reranker
@@ -79,10 +80,7 @@ def _event(name: str, data: dict[str, Any]) -> ServerSentEvent:
 def _user_content(turn: AgentTurn, today: date) -> list[dict[str, Any]]:
     """El <contexto> va en el mensaje del usuario y no en el system prompt: así el system
     prompt no cambia entre turnos (ver la estrategia de memoria en memory.py)."""
-    context = (
-        f"<contexto>\nFecha de hoy: {today.isoformat()}\n"
-        f"Base activa: {turn.source.nombre}\n</contexto>"
-    )
+    context = context_block(today, turn.source.nombre, turn.message)
     return [{"type": "text", "text": context}, {"type": "text", "text": turn.message}]
 
 

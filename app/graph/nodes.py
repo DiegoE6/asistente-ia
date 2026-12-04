@@ -108,7 +108,7 @@ def sintesis(state: GraphState, runtime: Runtime[GraphDeps]) -> dict[str, Any]:
     text = "\n\n".join(
         part
         for part in (
-            context_block(deps),
+            context_block(deps, state["mensaje"]),
             memory_block(state.get("turnos", []), deps.settings.grafo_memoria_turnos),
             _findings_text(state) + order_note,
             f"<pregunta>\n{state['mensaje']}\n</pregunta>",

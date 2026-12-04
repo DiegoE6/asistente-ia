@@ -33,11 +33,18 @@ _VERBS = [
     rf"program(?:ar|e|en|amos){_PRONOUN}",  # sin "programa": suele ser sustantivo
     rf"met(?:e|es|er|an|amos){_PRONOUN}",
     rf"pon(?:er|gan|gamos)?{_PRONOUN}",
+    rf"dej(?:a|ar|en|amos){_PRONOUN}",  # "déjalo en orden de trabajo"
     r"haz(?:me|le)?|hacer|haga(?:n|mos)?",
     r"open|create|raise|log|file",
 ]
 VERB_RE = re.compile(rf"^(?:{'|'.join(_VERBS)})$")
-OBJECTS = {"orden", "ordenes", "ot", "ots", "ticket", "tickets", "order", "orders"}
+# "levántale una correctiva": el tipo de orden también cuenta como objeto.
+OBJECTS = {"orden", "ordenes", "ot", "ots", "ticket", "tickets", "order", "orders"} | {
+    "correctiva",
+    "correctivas",
+    "preventiva",
+    "preventivas",
+}
 NEGATIONS = {"no", "nunca", "jamas", "sin", "dont", "not", "never"}
 WINDOW = 6  # palabras entre el verbo y "orden"
 NEGATION_WINDOW = 3  # "no abras", "no hay que abrir"
@@ -51,13 +58,18 @@ def normalize(text: str) -> list[str]:
 
 
 def asks_for_work_order(text: str) -> bool:
-    """¿El usuario pide crear una orden? Un verbo de crear/abrir seguido (a 6 palabras o menos)
-    de 'orden', 'OT' o 'ticket', sin una negación en las 3 palabras antes del verbo."""
+    """¿El usuario pide crear una orden? Un verbo de crear/abrir/dejar seguido (a 6 palabras o
+    menos) de 'orden', 'OT', 'ticket', 'correctiva' o 'preventiva', sin una negación en las 3
+    palabras antes del verbo. En una pregunta, "se abre" / "se levanta" describe cómo funciona
+    algo ("¿se abre la preventiva cada mes?"), no pide nada."""
     words = normalize(text)
+    question = "?" in text
     for index, word in enumerate(words):
         if not VERB_RE.match(word):
             continue
         if NEGATIONS & set(words[max(0, index - NEGATION_WINDOW) : index]):
+            continue
+        if question and index > 0 and words[index - 1] == "se":
             continue
         if OBJECTS & set(words[index + 1 : index + 1 + WINDOW]):
             return True

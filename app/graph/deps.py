@@ -16,6 +16,7 @@ from langgraph.config import get_stream_writer
 from app.agent.loop import AgentStore
 from app.agent.tool_loop import Budget
 from app.config import Settings
+from app.llm.context import context_block as build_context
 from app.rag.embeddings import Embedder, Reranker
 from app.sources.repository import Source
 
@@ -49,8 +50,5 @@ def emitter(agent: str | None = None) -> Callable[[str, dict[str, Any]], None]:
     return emit
 
 
-def context_block(deps: GraphDeps) -> str:
-    return (
-        f"<contexto>\nFecha de hoy: {deps.today.isoformat()}\n"
-        f"Base activa: {deps.source.nombre}\n</contexto>"
-    )
+def context_block(deps: GraphDeps, message: str) -> str:
+    return build_context(deps.today, deps.source.nombre, message)

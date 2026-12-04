@@ -55,7 +55,7 @@ def router(state: GraphState, runtime: Runtime[GraphDeps]) -> dict[str, Any]:
     settings = deps.settings
     message = state["mensaje"]
     parts = [
-        context_block(deps),
+        context_block(deps, message),
         memory_block(state.get("turnos", []), settings.grafo_memoria_turnos),
     ]
     parts.append(f"<pregunta>\n{message}\n</pregunta>")

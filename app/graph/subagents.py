@@ -68,7 +68,7 @@ def _run(
             {
                 "role": "user",
                 "content": [
-                    {"type": "text", "text": context_block(deps)},
+                    {"type": "text", "text": context_block(deps, state["mensaje"])},
                     {"type": "text", "text": text},
                 ],
             }

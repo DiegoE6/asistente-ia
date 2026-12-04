@@ -86,12 +86,14 @@ class QueryResult:
     aviso: str | None
 
     def to_model_text(self) -> str:
-        """Resultado compacto para el modelo, delimitado: es información, no instrucciones."""
+        """Resultado compacto para el modelo, delimitado: es información, no instrucciones.
+        El aviso de recorte va ANTES de las filas: si va después, el modelo ya contó las filas
+        cuando lo lee (pasó en las evals de la fase 7)."""
         body = json.dumps(
             {"columnas": self.columnas, "filas": self.filas}, ensure_ascii=False, default=str
         )
-        warning = f"\n<aviso>{self.aviso}</aviso>" if self.aviso else ""
-        return f"<resultado_sql filas={len(self.filas)}>\n{body}\n</resultado_sql>{warning}"
+        warning = f"<aviso>{self.aviso}</aviso>\n" if self.aviso else ""
+        return f"{warning}<resultado_sql filas={len(self.filas)}>\n{body}\n</resultado_sql>"
 
 
 # ---------------------------------------------------------------- capa 1: validación
@@ -234,8 +236,8 @@ def run_select(
             break
         rows.append(cells)
     warning = (
-        f"Resultado recortado a {len(rows)} filas. Si necesitas totales, usa COUNT/SUM/GROUP BY "
-        "en lugar de traer filas."
+        f"Resultado INCOMPLETO: recortado a {len(rows)} filas; hay más que no se muestran. No "
+        "cuentes ni sumes estas filas: para totales haz otra consulta con COUNT/SUM/GROUP BY."
         if truncated
         else None
     )

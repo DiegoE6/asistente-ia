@@ -135,7 +135,10 @@ def test_resultado_truncado_avisa(example_plant):
     assert len(result.filas) == 10
     assert result.truncado
     assert "recortado" in result.aviso
-    assert "<resultado_sql" in result.to_model_text()
+    text = result.to_model_text()
+    # El aviso va antes de las filas, para que el modelo lo lea antes de contarlas.
+    assert text.startswith("<aviso>Resultado INCOMPLETO")
+    assert text.index("</aviso>") < text.index("<resultado_sql")
 
 
 def test_resultado_truncado_por_caracteres(example_plant):

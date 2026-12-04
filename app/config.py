@@ -89,6 +89,34 @@ class Settings(BaseSettings):
     rag_max_caracteres: int = 1000  # de la pregunta
     rag_max_tokens: int = 2000
 
+    # Observabilidad y costo (fase 8).
+    # Lectura de caché como fracción del precio de entrada (la escritura de 5 min cuesta 1.25x).
+    cache_lectura_factor: dict[str, float] = {
+        "claude-haiku-5-5": 0.10,
+        "claude-sonnet-5-5": 0.05,
+    }
+    prompt_cache: bool = True  # cache_control en el ciclo de herramientas, router y síntesis
+    # Bitácora de llamadas a Claude en Postgres (tabla bitacora_llm).
+    bitacora_activa: bool = True
+    # Privacidad: guarda los primeros 200 caracteres de la pregunta para el panel de Métricas.
+    # Con false la bitácora solo guarda números (tokens, costo, latencia), nunca texto.
+    bitacora_guardar_pregunta: bool = True
+    retencion_bitacora_dias: int = 90
+    retencion_checkpoints_dias: int = 30
+    # Trazas OpenTelemetry. Vacío = no se exportan (la app funciona igual). Con el visor del
+    # perfil obs: http://localhost:6006 (Phoenix recibe OTLP por HTTP en /v1/traces).
+    otel_exporter_otlp_endpoint: str = ""
+    otel_service_name: str = "asistente-ia"
+    # Routing en v1 (apagado hasta medir): si un turno usa manual e historial, las iteraciones
+    # que faltan (incluida la respuesta final) van con routing_modelo.
+    routing_mixtas: bool = False
+    routing_modelo: str = "claude-sonnet-5-5"
+    routing_presupuesto_usd: float = 0.06  # por pregunta cuando se escala
+    # Reranker: hilos de onnxruntime (None = los que elija), longitud máxima en tokens y lote.
+    reranker_hilos: int | None = None
+    reranker_max_tokens: int = 512
+    reranker_lote: int = 32
+
     @field_validator("anthropic_api_key", mode="before")
     @classmethod
     def empty_key_is_missing(cls, value: object) -> object:

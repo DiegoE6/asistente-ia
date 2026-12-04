@@ -78,6 +78,7 @@ def _run(
         max_iterations=max_iterations,
         stream_text=False,
         operation=agent,
+        prompt_version=prompt_version,
     )
     return drain(loop, emitter(agent)), turn_state
 

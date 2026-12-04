@@ -23,8 +23,9 @@ from pydantic import BaseModel
 from app.agent.memory import strip_all_thinking
 from app.agent.tools.base import Tool, ToolContext, TurnState
 from app.config import Settings
-from app.llm.costs import Uso, add_usage, calculate_usage
+from app.llm.costs import Uso, add_usage
 from app.llm.errors import REFUSAL, translate
+from app.observability.llm import llm_call
 
 logger = logging.getLogger(__name__)
 
@@ -143,11 +144,23 @@ def call_claude(
     messages: list[dict[str, Any]],
     citations: CitationTracker | None,
     stream_text: bool,
+    cache: bool = False,
 ) -> Generator[Event, None, Message]:
     """Una llamada a Claude en streaming; devuelve el mensaje final. Con `stream_text` manda
     `texto` conforme llega (y las marcas de cita al cerrar cada bloque). Plan B: si la API
-    rechaza un bloque thinking del historial, se quitan todos y se reintenta una vez."""
+    rechaza un bloque thinking del historial, se quitan todos y se reintenta una vez.
+
+    Con `cache` (prompt caching, fase 8) van dos marcas `cache_control`:
+    - al final del system: el prefijo herramientas + system es igual en todas las preguntas,
+      así que se comparte entre conversaciones (si pasa del mínimo de 512 tokens);
+    - la automática de nivel superior, en el último bloque: cada iteración del ciclo reenvía
+      todo el historial, y así la siguiente lo lee de la caché (0.1x) en vez de pagarlo entero.
+    """
     extra: dict[str, Any] = {"tools": [t.definition() for t in tools]} if tools else {}
+    system_param: str | list[dict[str, Any]] = system
+    if cache:
+        system_param = [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}]
+        extra["cache_control"] = {"type": "ephemeral"}
     for attempt in range(2):
         payload = messages if attempt == 0 else strip_all_thinking(messages)
         if citations is not None:
@@ -156,7 +169,7 @@ def call_claude(
             with client.messages.stream(
                 model=model,
                 max_tokens=settings.agente_max_tokens,
-                system=system,
+                system=system_param,
                 messages=payload,
                 output_config={"effort": settings.anthropic_effort},
                 **extra,
@@ -198,6 +211,7 @@ class LoopResult:
     usages: list[Uso]
     messages: list[dict[str, Any]]  # el historial completo del ciclo (para sacar evidencia)
     text: str  # el texto que produjo Claude (con marcas de cita si se pidieron)
+    models: list[str] = field(default_factory=list)  # el modelo de cada llamada (routing)
 
     def total(self, model: str) -> Uso:
         if self.usages:
@@ -224,9 +238,15 @@ def tool_loop(
     stream_text: bool = True,
     save: Callable[..., None] = _noop_save,
     operation: str = "agente",
+    prompt_version: str | None = None,
+    route_model: Callable[[set[str]], str] | None = None,
 ) -> Generator[Event, None, LoopResult]:
     """Corre el ciclo sobre `messages` (que ya trae el mensaje del usuario). Solo ejecuta las
     herramientas de `tools` (mínimo privilegio): si Claude pide otra, recibe un error.
+
+    `route_model` (routing, fase 8): recibe los nombres de las herramientas usadas hasta ahora
+    y regresa el modelo de la siguiente llamada. Si cambia de modelo, se quitan los bloques
+    thinking del historial que se manda: van ligados al modelo que los generó.
 
     Si se detiene con herramientas pendientes (límite, presupuesto, longitud), agrega un
     tool_result de error y un texto del asistente, para que el historial siga siendo válido.
@@ -236,6 +256,8 @@ def tool_loop(
     texts: list[str] = []
     stop_reason = "end_turn"
     iterations = 0
+    used_tools: set[str] = set()
+    models_used: list[str] = []
 
     def emit_text(text: str) -> Event:
         texts.append(text)
@@ -261,18 +283,29 @@ def tool_loop(
     try:
         while True:
             iterations += 1
-            call = call_claude(
-                client,
+            current = route_model(used_tools) if route_model else model
+            switched = bool(models_used) and current != models_used[-1]
+            models_used.append(current)
+            with llm_call(
                 settings,
-                model=model,
-                system=system,
-                tools=tools,
-                messages=messages,
-                citations=citations,
-                stream_text=stream_text,
-            )
-            final = yield from _collect_text(call, texts)
-            uso = calculate_usage(settings, model, final.usage, operation)
+                current,
+                operation,
+                prompt_version=prompt_version,
+                iteration=iterations,
+            ) as observed:
+                call = call_claude(
+                    client,
+                    settings,
+                    model=current,
+                    system=system,
+                    tools=tools,
+                    messages=strip_all_thinking(messages) if switched else messages,
+                    citations=citations,
+                    stream_text=stream_text,
+                    cache=settings.prompt_cache,
+                )
+                final = yield from _collect_text(call, texts)
+                uso = observed.finish(final.usage, final.stop_reason)
             usages.append(uso)
             budget.add(uso.costo_usd)
             content = dump_content(final)
@@ -309,6 +342,7 @@ def tool_loop(
                 )
                 break
 
+            used_tools |= {block.name for block in tool_uses}
             results = []
             for block in tool_uses:
                 yield (
@@ -355,7 +389,9 @@ def tool_loop(
             save("assistant", content)
             messages.append({"role": "assistant", "content": content})
 
-    return LoopResult(stop_reason, iterations, usages, messages, "".join(texts).strip())
+    return LoopResult(
+        stop_reason, iterations, usages, messages, "".join(texts).strip(), models_used
+    )
 
 
 def _collect_text(

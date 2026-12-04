@@ -20,6 +20,7 @@ from langgraph.config import get_stream_writer
 from langgraph.errors import GraphInterrupt
 from langgraph.graph import END, START, StateGraph
 from langgraph.runtime import Runtime
+from opentelemetry.trace import Status, StatusCode
 
 from app.graph.deps import GraphDeps
 from app.graph.nodes import (
@@ -34,22 +35,39 @@ from app.graph.review import revision_salida
 from app.graph.router import route_after_router, router
 from app.graph.state import GraphState
 from app.graph.subagents import agente_historial, agente_manual, agente_ordenes
+from app.observability.tracing import tracer
 
 Node = Callable[[GraphState, Runtime[GraphDeps]], dict[str, Any]]
 
 
 def traced(name: str, node: Node) -> Node:
-    """Envuelve un nodo para mandar el evento `nodo` al empezar y al terminar (o pausar)."""
+    """Envuelve un nodo: evento `nodo` al empezar y al terminar (o pausar) y un span
+    `nodo <nombre>` de OpenTelemetry, padre de las llamadas a Claude y herramientas del nodo.
+
+    El span se crea a mano (sin registrar excepciones automáticamente) porque la pausa por
+    aprobación es una excepción de LangGraph (`GraphInterrupt`) y no es un error.
+    """
 
     def wrapped(state: GraphState, runtime: Runtime[GraphDeps]) -> dict[str, Any]:
         writer = get_stream_writer()
         writer({"event": "nodo", "data": {"nodo": name, "fase": "inicio"}})
         start = time.perf_counter()
-        try:
-            result = node(state, runtime)
-        except GraphInterrupt:
-            writer({"event": "nodo", "data": {"nodo": name, "fase": "pausa"}})
-            raise
+        with tracer().start_as_current_span(
+            f"nodo {name}",
+            attributes={"openinference.span.kind": "CHAIN", "app.nodo": name},
+            record_exception=False,
+            set_status_on_exception=False,
+        ) as span:
+            try:
+                result = node(state, runtime)
+            except GraphInterrupt:
+                span.set_attribute("app.pausa", True)
+                writer({"event": "nodo", "data": {"nodo": name, "fase": "pausa"}})
+                raise
+            except Exception as exc:
+                span.record_exception(exc)
+                span.set_status(Status(StatusCode.ERROR, type(exc).__name__))
+                raise
         ms = round((time.perf_counter() - start) * 1000)
         writer({"event": "nodo", "data": {"nodo": name, "fase": "fin", "ms": ms}})
         return result

@@ -134,6 +134,7 @@ def sintesis(state: GraphState, runtime: Runtime[GraphDeps]) -> dict[str, Any]:
         max_iterations=1,
         citations=tracker,
         operation="sintesis",
+        prompt_version=SYNTHESIS_PROMPT,
     )
     emit = emitter()
     result = drain(loop, emit)

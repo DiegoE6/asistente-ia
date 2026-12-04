@@ -15,10 +15,12 @@ from fastapi import HTTPException, status
 from pydantic import BaseModel
 
 from app.config import Settings
-from app.llm.costs import Uso, add_usage, calculate_usage
+from app.llm.cache import cached_system
+from app.llm.costs import Uso, add_usage
 from app.llm.errors import REFUSAL, LLMError, translate
 from app.llm.prompts import OCR_PROMPT, load_prompt
 from app.manuals.repository import Manual, ManualRepository
+from app.observability.llm import llm_call
 
 MAX_IMAGE_SIDE = 1568
 
@@ -49,31 +51,32 @@ def transcribe_page(
     """Manda la imagen a Claude y devuelve el texto transcrito y el uso."""
     prompt = load_prompt(OCR_PROMPT)
     try:
-        response = client.messages.create(
-            model=model,
-            max_tokens=settings.ocr_max_tokens,
-            system=prompt.texto,
-            output_config={"effort": settings.anthropic_effort},
-            messages=[
-                {
-                    "role": "user",
-                    "content": [
-                        {
-                            "type": "image",
-                            "source": {
-                                "type": "base64",
-                                "media_type": "image/png",
-                                "data": base64.standard_b64encode(png).decode("ascii"),
+        with llm_call(settings, model, "ocr", prompt_version=prompt.version) as call:
+            response = client.messages.create(
+                model=model,
+                max_tokens=settings.ocr_max_tokens,
+                system=cached_system(settings, prompt.texto),
+                output_config={"effort": settings.anthropic_effort},
+                messages=[
+                    {
+                        "role": "user",
+                        "content": [
+                            {
+                                "type": "image",
+                                "source": {
+                                    "type": "base64",
+                                    "media_type": "image/png",
+                                    "data": base64.standard_b64encode(png).decode("ascii"),
+                                },
                             },
-                        },
-                        {"type": "text", "text": "Transcribe this manual page."},
-                    ],
-                }
-            ],
-        )
+                            {"type": "text", "text": "Transcribe this manual page."},
+                        ],
+                    }
+                ],
+            )
+            uso = call.finish(response.usage, response.stop_reason)
     except anthropic.AnthropicError as exc:
         raise translate(exc) from exc
-    uso = calculate_usage(settings, model, response.usage, "ocr")
     if response.stop_reason == "refusal":
         raise LLMError(REFUSAL.status_code, REFUSAL.codigo, REFUSAL.mensaje)
     text = "".join(block.text for block in response.content if block.type == "text")

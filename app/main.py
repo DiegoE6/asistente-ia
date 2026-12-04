@@ -1,9 +1,12 @@
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from uuid import uuid4
 
 import psycopg
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
+from opentelemetry import trace
+from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 
 from app.config import get_settings
 from app.db import connect
@@ -11,10 +14,23 @@ from app.examples import load_examples
 from app.graph.checkpoint import setup_checkpointer
 from app.manuals.repository import ManualRepository
 from app.migrations import apply_migrations
+from app.observability.bitacora import writer as bitacora
+from app.observability.context import end_request, start_request
+from app.observability.tracing import setup_tracing, shutdown_tracing, trace_id_of
 from app.rag.embeddings import load_embedder
 from app.rag.indexing import index_pending
 from app.rag.repository import FragmentRepository
-from app.routers import agent, agent_v2, chat, drafts, health, manuals, reports, sources
+from app.routers import (
+    agent,
+    agent_v2,
+    chat,
+    drafts,
+    health,
+    manuals,
+    observability,
+    reports,
+    sources,
+)
 from app.sources.repository import SourceRepository
 
 logger = logging.getLogger(__name__)
@@ -59,6 +75,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     except Exception as exc:  # p. ej. sin internet para descargar el modelo la primera vez
         logger.error("No se pudo indexar los manuales al arrancar: %s", exc)
     yield
+    # Al apagar: se escriben las filas pendientes de la bitácora y se mandan las trazas.
+    bitacora.flush()
+    shutdown_tracing()
 
 
 app = FastAPI(
@@ -68,6 +87,25 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+setup_tracing(get_settings())
+# Un span por petición HTTP (la raíz de cada traza). Va por fuera de todos los middlewares.
+FastAPIInstrumentor.instrument_app(app, excluded_urls="health")
+
+
+@app.middleware("http")
+async def trace_id(request: Request, call_next: Callable[[Request], Awaitable[Response]]):
+    """Cada petición lleva un trace id (el de OpenTelemetry): va en el header X-Trace-Id, en
+    el evento `uso` y en cada fila de la bitácora, para ligar la respuesta con su traza."""
+    trace_id = trace_id_of(trace.get_current_span()) or uuid4().hex
+    token = start_request(trace_id, request.url.path)
+    try:
+        response = await call_next(request)
+    finally:
+        end_request(token)
+    response.headers["X-Trace-Id"] = trace_id
+    return response
+
+
 app.include_router(health.router)
 app.include_router(sources.router)
 app.include_router(manuals.router)
@@ -76,3 +114,4 @@ app.include_router(reports.router)
 app.include_router(agent.router)
 app.include_router(drafts.router)
 app.include_router(agent_v2.router)
+app.include_router(observability.router)

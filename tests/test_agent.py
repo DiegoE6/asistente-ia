@@ -105,7 +105,11 @@ def test_peticion_a_claude(agent_client, agent_llm, settings):
         "crear_borrador_orden",
     ]
     assert all(t["eager_input_streaming"] for t in call["tools"])
-    assert "maintenance copilot" in call["system"]
+    # Prompt caching (fase 8): el system va como bloque con `cache_control`.
+    [system_block] = call["system"]
+    assert system_block["cache_control"] == {"type": "ephemeral"}
+    assert "maintenance copilot" in system_block["text"]
+    assert call["cache_control"] == {"type": "ephemeral"}  # y el historial también
     assert call["max_tokens"] == settings.agente_max_tokens
     assert call["output_config"] == {"effort": "low"}
     assert "temperature" not in call

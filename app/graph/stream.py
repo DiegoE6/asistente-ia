@@ -19,6 +19,7 @@ from app.graph.build import build_graph
 from app.graph.deps import GraphDeps
 from app.llm.errors import translate
 from app.llm.prompts import GRAPH_VERSION
+from app.observability.context import current_trace_id
 
 logger = logging.getLogger(__name__)
 
@@ -111,8 +112,11 @@ def _run(run: GraphRun) -> Iterator[ServerSentEvent]:
         "modelo": deps.model,
         "tokens_entrada": sum(n["tokens_entrada"] for n in nodes),
         "tokens_salida": sum(n["tokens_salida"] for n in nodes),
+        "tokens_cache_escritura": sum(n.get("tokens_cache_escritura", 0) for n in nodes),
+        "tokens_cache_lectura": sum(n.get("tokens_cache_lectura", 0) for n in nodes),
         "costo_usd": round(sum(n["costo_usd"] for n in nodes), 6),
     }
+    trace_id = current_trace_id()
     if failed:
         stop_reason = "error"
     elif paused:
@@ -126,7 +130,7 @@ def _run(run: GraphRun) -> Iterator[ServerSentEvent]:
             conversation_id,
             "assistant",
             [{"type": "text", "text": values.get("respuesta", "")}],
-            total,
+            {**total, "trace_id": trace_id},
         )
     yield _event(
         "uso",
@@ -137,6 +141,7 @@ def _run(run: GraphRun) -> Iterator[ServerSentEvent]:
             "conversacion_id": str(conversation_id),
             "prompt_version": GRAPH_VERSION,
             "stop_reason": stop_reason,
+            "trace_id": trace_id,
         },
     )
     logger.info(

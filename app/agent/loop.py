@@ -37,10 +37,14 @@ from app.config import Settings
 from app.llm.context import context_block
 from app.llm.costs import Uso
 from app.llm.prompts import AGENT_PROMPT, load_prompt
+from app.observability.context import annotate, current_trace_id
 from app.rag.embeddings import Embedder, Reranker
 from app.sources.repository import Source
 
 logger = logging.getLogger(__name__)
+
+# Una pregunta es "mixta" (para el routing) si el turno consultó el manual y el historial.
+MIXED_TOOLS = {"buscar_manual", "consultar_historial"}
 
 __all__ = ["AgentCita", "AgentStore", "AgentTurn", "CitationTracker", "run_turn"]
 
@@ -111,11 +115,14 @@ def _run(
     prompt = load_prompt(AGENT_PROMPT)
     conversations = turn.store.conversations
     conversation_id = turn.conversation.id
+    annotate(conversacion_id=conversation_id, pregunta=turn.message)
+    trace_id = current_trace_id()
 
     def save(role: str, content: list[dict[str, Any]], uso: Uso | None = None) -> None:
-        conversations.append(
-            conversation_id, role, content, uso.model_dump() if uso is not None else None
-        )
+        # El trace id va con el uso: al recargar la conversación, cada respuesta sigue ligada a
+        # su traza (y al 👍/👎).
+        stored = {**uso.model_dump(), "trace_id": trace_id} if uso is not None else None
+        conversations.append(conversation_id, role, content, stored)
 
     previous = [m.to_api() for m in conversations.messages(conversation_id)]
     user_message = {"role": "user", "content": _user_content(turn, today or date.today())}
@@ -136,6 +143,16 @@ def _run(
         state=state,
     )
     citations = CitationTracker(state)
+    budget = Budget(settings.agente_presupuesto_usd)
+
+    def route_model(used: set[str]) -> str:
+        """Routing (fase 8): si el turno ya usó manual e historial (pregunta mixta), lo que
+        falta, incluida la respuesta final, va con el modelo de routing."""
+        if settings.routing_mixtas and used >= MIXED_TOOLS:
+            budget.limit_usd = max(budget.limit_usd, settings.routing_presupuesto_usd)
+            return settings.routing_modelo
+        return turn.model
+
     loop = tool_loop(
         client,
         settings,
@@ -144,10 +161,12 @@ def _run(
         tools=TOOLS,
         messages=messages,
         context=context,
-        budget=Budget(settings.agente_presupuesto_usd),
+        budget=budget,
         max_iterations=settings.agente_max_iteraciones,
         citations=citations,
         save=save,
+        prompt_version=prompt.version,
+        route_model=route_model,
     )
     # Pasa cada evento del ciclo como SSE y recibe el resultado al final.
     while True:
@@ -169,6 +188,8 @@ def _run(
             "prompt_version": prompt.version,
             "stop_reason": result.stop_reason,
             "turnos_recortados": dropped,
+            "trace_id": trace_id,
+            "modelos": sorted(set(result.models)),
         },
     )
     logger.info(

@@ -16,8 +16,9 @@ from pydantic import BaseModel, Field, ValidationError
 from app.agent.tools.work_orders import asks_for_work_order
 from app.graph.deps import GraphDeps, context_block, emitter
 from app.graph.state import GraphState
-from app.llm.costs import calculate_usage
+from app.llm.cache import cached_system
 from app.llm.prompts import ROUTER_PROMPT, load_prompt
+from app.observability.llm import llm_call
 
 logger = logging.getLogger(__name__)
 
@@ -59,17 +60,18 @@ def router(state: GraphState, runtime: Runtime[GraphDeps]) -> dict[str, Any]:
         memory_block(state.get("turnos", []), settings.grafo_memoria_turnos),
     ]
     parts.append(f"<pregunta>\n{message}\n</pregunta>")
-    response = deps.client.messages.create(
-        model=deps.model,
-        max_tokens=settings.grafo_router_max_tokens,
-        system=load_prompt(ROUTER_PROMPT).texto,
-        messages=[{"role": "user", "content": "\n\n".join(p for p in parts if p)}],
-        output_config={
-            "effort": settings.anthropic_effort,
-            "format": {"type": "json_schema", "schema": ROUTER_SCHEMA},
-        },
-    )
-    uso = calculate_usage(settings, deps.model, response.usage, "router")
+    with llm_call(settings, deps.model, "router", prompt_version=ROUTER_PROMPT) as call:
+        response = deps.client.messages.create(
+            model=deps.model,
+            max_tokens=settings.grafo_router_max_tokens,
+            system=cached_system(settings, load_prompt(ROUTER_PROMPT).texto),
+            messages=[{"role": "user", "content": "\n\n".join(p for p in parts if p)}],
+            output_config={
+                "effort": settings.anthropic_effort,
+                "format": {"type": "json_schema", "schema": ROUTER_SCHEMA},
+            },
+        )
+        uso = call.finish(response.usage, response.stop_reason)
     deps.budget.add(uso.costo_usd)
     raw = "".join(b.text for b in response.content if b.type == "text")
     try:

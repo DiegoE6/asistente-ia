@@ -68,7 +68,9 @@ class FakeGraphMessages:
         self.delays: dict[str, float] = {}
         self._lock = threading.Lock()
 
-    def _agent(self, system: str) -> str:
+    def _agent(self, system: str | list[dict]) -> str:
+        if isinstance(system, list):  # con prompt caching el system llega como bloque
+            system = "".join(block["text"] for block in system)
         for version, name in AGENTS.items():
             if system == load_prompt(version).texto:
                 return name

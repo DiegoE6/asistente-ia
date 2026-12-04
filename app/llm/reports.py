@@ -18,10 +18,12 @@ from fastapi import HTTPException, status
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from app.config import Settings
+from app.llm.cache import cached_system
 from app.llm.client import resolve_model
-from app.llm.costs import Uso, add_usage, calculate_usage
+from app.llm.costs import Uso, add_usage
 from app.llm.errors import REFUSAL, translate
 from app.llm.prompts import REPORT_PROMPT, load_prompt
+from app.observability.llm import llm_call
 
 logger = logging.getLogger(__name__)
 
@@ -136,19 +138,22 @@ def structure_report(
 
     for attempt in range(1, MAX_ATTEMPTS + 1):
         try:
-            response = client.messages.create(
-                model=model,
-                max_tokens=settings.reporte_max_tokens,
-                system=prompt.texto,
-                messages=messages,
-                output_config={
-                    "effort": settings.anthropic_effort,
-                    "format": {"type": "json_schema", "schema": REPORT_SCHEMA},
-                },
-            )
+            with llm_call(
+                settings, model, "reporte", prompt_version=prompt.version, iteration=attempt
+            ) as call:
+                response = client.messages.create(
+                    model=model,
+                    max_tokens=settings.reporte_max_tokens,
+                    system=cached_system(settings, prompt.texto),
+                    messages=messages,
+                    output_config={
+                        "effort": settings.anthropic_effort,
+                        "format": {"type": "json_schema", "schema": REPORT_SCHEMA},
+                    },
+                )
+                usages.append(call.finish(response.usage, response.stop_reason))
         except anthropic.AnthropicError as exc:
             raise translate(exc).to_http() from exc
-        usages.append(calculate_usage(settings, model, response.usage, "reporte"))
         if response.stop_reason == "refusal":
             raise REFUSAL.to_http()
 

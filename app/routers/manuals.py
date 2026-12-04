@@ -15,6 +15,7 @@ from app.llm.client import LLMClientDep, resolve_model
 from app.manuals.extract import extract_pdf
 from app.manuals.ocr import OcrResult, render_page_png, run_ocr
 from app.manuals.repository import Manual, ManualPage, ManualRepository
+from app.observability.context import annotate
 from app.rag.answer import AskRequest, AskResponse, ask
 from app.rag.embeddings import EmbedderDep, EmbedderLoaderDep, RerankerDep
 from app.rag.indexing import index_manual
@@ -225,6 +226,7 @@ def ask_manuals(
     Si la búsqueda no encuentra nada relevante, responde `encontrado: false` sin llamar a
     Claude ($0).
     """
+    annotate(pregunta=request.pregunta)
     return ask(client, settings, fragments, embedder, load_reranker, request)
 
 

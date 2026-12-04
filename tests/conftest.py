@@ -1,6 +1,12 @@
 """Fixtures compartidos: carpeta de datos temporal y repositorios en memoria (sin Postgres)."""
 
-import shutil
+import os
+
+# Las pruebas nunca escriben la bitácora en Postgres (salvo las que la prueban a propósito).
+# Va antes de importar la app porque Settings lee las variables de entorno.
+os.environ["BITACORA_ACTIVA"] = "false"
+
+import shutil  # noqa: E402
 from pathlib import Path
 from uuid import uuid4
 

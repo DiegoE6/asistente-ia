@@ -9,12 +9,14 @@ from fastapi.sse import EventSourceResponse, ServerSentEvent
 from app.dependencies import SettingsDep
 from app.llm.chat import ChatRequest, OpenChat, chat_events, open_chat
 from app.llm.client import LLMClientDep
+from app.observability.context import annotate
 
 router = APIRouter(prefix="/v1", tags=["chat"])
 
 
 def _open_chat(request: ChatRequest, settings: SettingsDep, client: LLMClientDep) -> OpenChat:
     """Como dependencia corre ANTES de empezar la respuesta, así sus errores son HTTP reales."""
+    annotate(pregunta=request.mensajes[-1].contenido if request.mensajes else None)
     return open_chat(client, settings, request)
 
 

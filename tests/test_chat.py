@@ -42,6 +42,8 @@ def test_streaming_completo(client, llm):
         "modelo": "claude-haiku-5-5",
         "tokens_entrada": 500,
         "tokens_salida": 120,
+        "tokens_cache_escritura": 0,
+        "tokens_cache_lectura": 0,
         "costo_usd": pytest.approx((500 * 0.10 + 120 * 0.50) / 1e6),
     }
     assert llm.messages.closed_streams == 1  # el stream de Anthropic se cerró
@@ -63,7 +65,10 @@ def test_manda_historial_prompt_y_limites(client, llm, settings):
     call = llm.messages.calls[0]
     assert call["model"] == "claude-sonnet-5-5"
     assert call["messages"][1] == {"role": "assistant", "content": "¿En qué equipo?"}
-    assert "maintenance copilot" in call["system"]
+    # Prompt caching (fase 8): el system va como bloque con `cache_control`.
+    [system_block] = call["system"]
+    assert system_block["cache_control"] == {"type": "ephemeral"}
+    assert "maintenance copilot" in system_block["text"]
     assert call["max_tokens"] == settings.chat_max_tokens
     assert call["output_config"] == {"effort": "low"}
     assert "temperature" not in call  # la versión de API actual la rechaza

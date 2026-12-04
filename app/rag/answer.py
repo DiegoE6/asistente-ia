@@ -16,10 +16,12 @@ from fastapi import HTTPException, status
 from pydantic import BaseModel, Field
 
 from app.config import Settings
+from app.llm.cache import cached_system
 from app.llm.client import resolve_model
-from app.llm.costs import Uso, calculate_usage
+from app.llm.costs import Uso
 from app.llm.errors import REFUSAL, translate
 from app.llm.prompts import RAG_PROMPT, load_prompt
+from app.observability.llm import llm_call
 from app.rag.embeddings import Embedder, Reranker
 from app.rag.search import Fragment, FragmentSearch, SearchRequest, search
 
@@ -148,16 +150,17 @@ def ask(
     content = [search_block(f) for f in found.resultados]
     content.append({"type": "text", "text": f"<pregunta>\n{question}\n</pregunta>"})
     try:
-        response = client.messages.create(
-            model=model,
-            max_tokens=settings.rag_max_tokens,
-            system=prompt.texto,
-            messages=[{"role": "user", "content": content}],
-            output_config={"effort": settings.anthropic_effort},
-        )
+        with llm_call(settings, model, "preguntar", prompt_version=prompt.version) as call:
+            response = client.messages.create(
+                model=model,
+                max_tokens=settings.rag_max_tokens,
+                system=cached_system(settings, prompt.texto),
+                messages=[{"role": "user", "content": content}],
+                output_config={"effort": settings.anthropic_effort},
+            )
+            uso = call.finish(response.usage, response.stop_reason)
     except anthropic.AnthropicError as exc:
         raise translate(exc).to_http() from exc
-    uso = calculate_usage(settings, model, response.usage, "preguntar")
     if response.stop_reason == "refusal":
         raise REFUSAL.to_http()
 

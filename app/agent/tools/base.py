@@ -6,6 +6,7 @@ que devuelve un resultado acotado. Si la entrada no es válida o algo falla, el 
 con `is_error` para que Claude corrija; nunca truena el ciclo.
 """
 
+import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -15,6 +16,7 @@ from uuid import UUID
 from pydantic import BaseModel, ValidationError
 
 from app.config import Settings
+from app.observability.tracing import shorten, tracer
 from app.rag.embeddings import Embedder, Reranker
 from app.rag.search import Fragment, FragmentSearch
 from app.sources.repository import Source
@@ -80,6 +82,23 @@ class Tool:
         }
 
     def execute(self, raw_input: Any, context: ToolContext) -> ToolOutcome:
+        """Valida y corre la herramienta dentro de un span `herramienta <nombre>`."""
+        with tracer().start_as_current_span(
+            f"herramienta {self.name}",
+            attributes={
+                "openinference.span.kind": "TOOL",
+                "tool.name": self.name,
+                "input.value": shorten(json.dumps(raw_input, ensure_ascii=False, default=str)),
+            },
+        ) as span:
+            if isinstance(raw_input, dict) and isinstance(raw_input.get("sql"), str):
+                span.set_attribute("db.query.text", shorten(raw_input["sql"]))
+            outcome = self._execute(raw_input, context)
+            span.set_attribute("output.value", shorten(outcome.summary))
+            span.set_attribute("app.error", outcome.is_error)
+            return outcome
+
+    def _execute(self, raw_input: Any, context: ToolContext) -> ToolOutcome:
         try:
             params = self.input_model.model_validate(raw_input)
         except ValidationError as exc:

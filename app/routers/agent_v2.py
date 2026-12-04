@@ -29,6 +29,7 @@ from app.graph.stream import (
 )
 from app.llm.client import LLMClientDep, resolve_model
 from app.llm.prompts import GRAPH_VERSION
+from app.observability.context import annotate
 from app.rag.embeddings import EmbedderLoaderDep, RerankerDep
 from app.routers.agent import AgentRequest, _resolve_source
 from app.sources.repository import Source
@@ -103,6 +104,7 @@ def _prepare_ask(
         )
         if conversation_id is None:
             conversation_id = resources.store.conversations.create(source.id, GRAPH_VERSION).id
+        annotate(conversacion_id=conversation_id, pregunta=message)
         snapshot = _lock_and_snapshot(resources, conversation_id)
         if pending_interrupt(snapshot) is not None:
             raise _conflict(
@@ -140,6 +142,7 @@ def _prepare_resume(
         source = sources.get(conversation.fuente_id) if conversation.fuente_id else None
         if source is None:
             raise _conflict("La base de esta conversación se borró.")
+        annotate(conversacion_id=conversation_id)
         snapshot = _lock_and_snapshot(resources, conversation_id)
         if pending_interrupt(snapshot) is None:
             raise _conflict("Esta conversación no tiene ninguna orden esperando aprobación.")

@@ -17,10 +17,11 @@ from fastapi.sse import ServerSentEvent
 from pydantic import BaseModel, Field
 
 from app.config import Settings
+from app.llm.cache import cached_system
 from app.llm.client import resolve_model
-from app.llm.costs import calculate_usage
 from app.llm.errors import REFUSAL, translate
 from app.llm.prompts import CHAT_PROMPT, load_prompt
+from app.observability.llm import LlmCall, llm_call
 
 
 class ChatMessage(BaseModel):
@@ -43,6 +44,7 @@ class OpenChat:
     stream: anthropic.MessageStream
     model: str
     prompt_version: str
+    call: LlmCall  # span y bitácora de la llamada; se cierra con el stack
 
 
 def _validate(settings: Settings, request: ChatRequest) -> None:
@@ -73,18 +75,23 @@ def open_chat(client: anthropic.Anthropic, settings: Settings, request: ChatRequ
     manager = client.messages.stream(
         model=model,
         max_tokens=settings.chat_max_tokens,
-        system=prompt.texto,
+        system=cached_system(settings, prompt.texto),
         messages=[{"role": m.rol, "content": m.contenido} for m in request.mensajes],
         output_config={"effort": settings.anthropic_effort},
     )
     stack = ExitStack()
+    # El `with` de la llamada observada se cierra con el stack: si el stream falla a la
+    # mitad, la excepción pasa por él y queda en la traza y en la bitácora.
+    call = stack.enter_context(llm_call(settings, model, "chat", prompt_version=prompt.version))
     try:
         # Entrar al `with` del stream es lo que manda la petición a Anthropic.
         stream = stack.enter_context(manager)
     except anthropic.AnthropicError as exc:
-        stack.close()
+        stack.__exit__(type(exc), exc, exc.__traceback__)
         raise translate(exc).to_http() from exc
-    return OpenChat(stack=stack, stream=stream, model=model, prompt_version=prompt.version)
+    return OpenChat(
+        stack=stack, stream=stream, model=model, prompt_version=prompt.version, call=call
+    )
 
 
 def chat_events(settings: Settings, chat: OpenChat) -> Iterator[ServerSentEvent]:
@@ -100,7 +107,7 @@ def chat_events(settings: Settings, chat: OpenChat) -> Iterator[ServerSentEvent]
             yield ServerSentEvent(
                 event="error", data={"codigo": REFUSAL.codigo, "mensaje": REFUSAL.mensaje}
             )
-        uso = calculate_usage(settings, chat.model, final.usage, "chat")
+        uso = chat.call.finish(final.usage, final.stop_reason)
         yield ServerSentEvent(
             event="uso",
             data={
@@ -111,6 +118,7 @@ def chat_events(settings: Settings, chat: OpenChat) -> Iterator[ServerSentEvent]
             },
         )
     except anthropic.AnthropicError as exc:
+        chat.stack.__exit__(type(exc), exc, exc.__traceback__)  # el error queda en la traza
         error = translate(exc)
         yield ServerSentEvent(
             event="error", data={"codigo": error.codigo, "mensaje": error.mensaje}

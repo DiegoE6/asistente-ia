@@ -87,7 +87,9 @@ web/               interfaz en Next.js (App Router, TypeScript, Tailwind): chat,
                    manuales y fuentes; habla con la API por rewrites /api/*
 migrations/        SQL numerado (001_inicial.sql, ...)
 scripts/           generadores de datos de ejemplo y evaluaciones (uv run python -m scripts.<nombre>)
-evals/             preguntas de evaluación (jsonl)
+  evals/           runner de evals: casos, métricas, juez, gasto, reporte, comparar y verificar
+evals/             golden dataset (casos.jsonl), umbrales, calibración del juez y reportes;
+                   resultados crudos y caché en evals/resultados/ (fuera de git)
 data/ejemplo/      planta.sqlite y manuales de ejemplo (sí van al repo)
 tests/             pytest, un archivo por router o módulo
 docs/              plan general y una nota por fase
@@ -106,10 +108,13 @@ docker compose up --build        # todo en Docker
 cd web && npm run dev            # interfaz en http://localhost:3000 (API en :8000)
 cd web && npm run lint && npm run typecheck && npm test && npm run build
 docker compose --profile web up --build   # API + interfaz en Docker
+uv run python -m scripts.evals.run --objetivo v1 --modelo haiku   # evals (cuesta dinero)
+uv run python -m scripts.evals.verificar  # último reporte contra evals/umbrales.json
 ```
 
 ## Estado actual
 
-Fase 6 terminada (interfaz en `web/` con Next.js y estilo HMI: chat v1/v2 en streaming con
-recorrido, citas, SQL y aprobación de órdenes; bandeja de órdenes, manuales y fuentes; ver
-`docs/fase-6-frontend.md`). Siguiente: fase 7 (evals).
+Fase 7 terminada (evals: golden dataset de 50 casos, runner contra `asistente_test` con control
+de gasto y caché, métricas deterministas, juez Sonnet 5.5 pendiente de calibrar, umbrales de
+regresión y workflow manual; resultados en `evals/reportes/resumen-fase-7.md`, ver
+`docs/fase-7-evals.md`). Siguiente: fase 8 (observabilidad y costo).

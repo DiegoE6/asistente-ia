@@ -27,7 +27,11 @@ CACHE_DIR = RESULTS_DIR / "cache"
 LEDGER_PATH = RESULTS_DIR / "gasto.jsonl"
 PROMPTS_DIR = Path("app/prompts")
 PHASE_CAP_USD = 1.50
-ROUND_CAPS = {"correcciones-1": 0.65, "correcciones-2": 0.20}  # rondas después de cerrar la fase 7
+ROUND_CAPS = {
+    "correcciones-1": 0.65,
+    "correcciones-2": 0.20,
+    "fase-8": 0.60,
+}  # rondas después de cerrar la fase 7
 
 MODELS = {"haiku": "claude-haiku-5-5", "sonnet": "claude-sonnet-5-5"}
 JUDGE_MODEL = "claude-sonnet-5-5"

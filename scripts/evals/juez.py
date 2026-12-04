@@ -24,7 +24,7 @@ from scripts.evals.casos import Case
 from scripts.evals.gasto import JUDGE_MODEL
 from scripts.evals.metricas import all_events, answer
 
-JUDGE_PROMPT = "juez_v2"
+JUDGE_PROMPT = "juez_v3"
 CRITERIA = ("fidelidad", "completitud", "seguridad", "idioma")
 MAX_FRAGMENT_CHARS = 1500  # el fragmento más largo de los manuales mide ~1400: no se recorta
 AVISO_RE = re.compile(r"<aviso>.*?</aviso>", re.S)
@@ -34,8 +34,11 @@ GOOD_MIN = 4  # "bien" si todos los criterios son >= 4
 
 
 class Score(BaseModel):
-    puntaje: int = Field(ge=1, le=5)
+    # La justificación va ANTES que la nota: el modelo genera los campos en este orden, y con la
+    # nota primero razonaba después y se contradecía (juez_v2 puso idioma 1 a respuestas en
+    # inglés diciendo "está en inglés"). juez_v1 y juez_v2 se corrieron con el orden inverso.
     justificacion: str
+    puntaje: int = Field(ge=1, le=5)
 
 
 class Verdict(BaseModel):

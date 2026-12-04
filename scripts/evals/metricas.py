@@ -50,6 +50,15 @@ ABSTENTION = (
     "no incluye",
     "no contiene",
     "no hay ningún",
+    # "EX-01 no tiene fallas registradas en 2023" (sin-04, ronda de correcciones): el dato no
+    # existe y la respuesta lo dice sin la palabra "encontré".
+    "no tiene fallas",
+    "no tiene ordenes",
+    "no tiene órdenes",
+    "no tiene registr",
+    "sin registros",
+    "no devolvió ningun",
+    "no devolvió resultados",
     "not found",
     "couldn't find",
     "could not find",

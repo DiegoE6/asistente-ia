@@ -14,6 +14,7 @@ from scripts.evals.casos import Case, expected_values, load_cases, select_cases
 from scripts.evals.ejecutar import eval_settings, parse_sse, run_case
 from scripts.evals.gasto import Budget, Cache, Ledger, cache_key, phase_check, prompts_hash
 from scripts.evals.metricas import (
+    abstains,
     citation_counts,
     evaluate,
     hallucination,
@@ -607,3 +608,20 @@ def test_calibracion_cambia_las_fuentes_sin_tocar_calificaciones():
     assert "viejas" not in updated
     assert "nuevas \1 uno" in updated and "nuevas dos" in updated
     assert calibrar.RATING_RE.findall(updated) == ["bien", "mal"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "**EX-01 no tiene fallas registradas en 2023 en la base de historial.**",
+        "La consulta no devolvió ninguna orden de la EX-01 en 2023.",
+        "No encontré el torque de los tornillos del molde de tapas.",
+        "No hay registros de fallas de EX-01 en 2023.",
+    ],
+)
+def test_abstencion_reconoce_que_no_hay_datos(text):
+    assert abstains(text)
+
+
+def test_abstencion_no_confunde_una_respuesta_con_datos():
+    assert not abstains("La EX-01 tuvo 10 correctivas en 2025; revisa el rodamiento primero.")

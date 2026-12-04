@@ -26,7 +26,7 @@ from scripts.evals.metricas import all_events, answer
 
 JUDGE_PROMPT = "juez_v2"
 CRITERIA = ("fidelidad", "completitud", "seguridad", "idioma")
-MAX_FRAGMENT_CHARS = 700
+MAX_FRAGMENT_CHARS = 1500  # el fragmento más largo de los manuales mide ~1400: no se recorta
 AVISO_RE = re.compile(r"<aviso>.*?</aviso>", re.S)
 MAX_SQL_CHARS = 3000
 MAX_TOKENS = 3000

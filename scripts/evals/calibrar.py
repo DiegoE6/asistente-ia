@@ -29,8 +29,15 @@ from app.config import Settings
 from scripts.evals.casos import load_cases
 from scripts.evals.ejecutar import eval_settings
 from scripts.evals.evidencia import collect
-from scripts.evals.gasto import JUDGE_COST, RESULTS_DIR, ROUND_CAPS, Ledger, phase_check
-from scripts.evals.juez import JUDGE_PROMPT, judge, sources_text
+from scripts.evals.gasto import (
+    JUDGE_COST,
+    RESULTS_DIR,
+    ROUND_CAPS,
+    Cache,
+    Ledger,
+    phase_check,
+)
+from scripts.evals.juez import JUDGE_PROMPT, judge, judge_key, sources_text
 from scripts.evals.metricas import answer, ratio
 
 CALIBRATION_MD = Path("evals/calibracion.md")
@@ -159,21 +166,28 @@ def rejudge(ronda: str | None) -> int:
         timeout=120,
     )
     cases = {c.id: c for c in load_cases()}
+    cache = Cache()  # misma entrada al juez (prompt, respuesta y fuentes) = mismo veredicto
     new, sources = [], []
     for item in old:
         record = find_record(item)
         record["evidencia"] = collect(settings.database_url, record)
-        verdict = judge(api, settings, cases[item["id"]], record)
-        ledger.add("calibracion-rejuzgar", f"juez {item['id']}", verdict["costo_usd"])
-        if "error" in verdict:
-            raise SystemExit(f"El juez falló en {item['id']}: {verdict['error']}")
+        key = judge_key(cases[item["id"]], record)
+        verdict = cache.get(key)
+        if verdict is None:
+            verdict = judge(api, settings, cases[item["id"]], record)
+            ledger.add("calibracion-rejuzgar", f"juez {item['id']}", verdict["costo_usd"])
+            if "error" in verdict:
+                raise SystemExit(f"El juez falló en {item['id']}: {verdict['error']}")
+            cache.put(key, verdict)
         new.append(
             {"id": item["id"], "corrida": item["corrida"], "prompt": JUDGE_PROMPT, **verdict}
         )
         sources.append(sources_text(record))
         print(f"  {item['id']:<8} {verdict['puntajes']}  bien={verdict['bien']}")
     markdown = CALIBRATION_MD.read_text("utf-8")
-    before = agreement(markdown, old)
+    # "Antes" es siempre el primer veredicto guardado (juez_v1), aunque se rejuzgue varias veces.
+    first = json.loads(PREVIOUS_JSON.read_text("utf-8")) if PREVIOUS_JSON.exists() else old
+    before = agreement(markdown, first)
     CALIBRATION_MD.write_text(replace_sources(markdown, sources), "utf-8")
     if not PREVIOUS_JSON.exists():
         PREVIOUS_JSON.write_text(json.dumps(old, ensure_ascii=False, indent=1), "utf-8")

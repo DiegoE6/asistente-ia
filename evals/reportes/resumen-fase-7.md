@@ -189,7 +189,7 @@ fidelidad 3 y mix-03 deja frases del manual sin traducir) y 6/6 en v2.
 | | juez_v1 (solo lo citado) | juez_v2 (toda la evidencia) |
 |---|---|---|
 | Acuerdo | 7/10 (70 %) | **9/10 (90 %)** |
-| Desacuerdos | C01 mix-06, C03 sin-02, C09 man-02 (el juez reprobaba respuestas correctas) | C08 ing-03 |
+| Desacuerdos | C01 mix-06, C03 sin-02, C09 man-02 (el juez reprobaba respuestas correctas) | C08 ing-03 (corregido con juez_v3: 10/10) |
 
 - C01, C03 y C09 ya coinciden: con la evidencia completa, el juez ve que lo que antes llamaba
   "inventado" sí venía de fragmentos recuperados.
@@ -211,11 +211,11 @@ v1 con los 50 casos. v2 con 48: man-09 y man-10 no cupieron en el tope de la ron
 | mixta | 6 | 4/6 (67 %) | 5/6 (83 %) | 6/6 (100 %) | 4/6 (67 %) |
 | orden | 4 | 2/4 (50 %) | 4/4 (100 %) | 2/4 (50 %) | 4/4 (100 %) |
 | no_orden | 4 | 4/4 (100 %) | 4/4 (100 %) | 4/4 (100 %) | 4/4 (100 %) |
-| sin_respuesta | 4 | 4/4 (100 %) | 3/4 (75 %) | 4/4 (100 %) | 4/4 (100 %) |
+| sin_respuesta | 4 | 4/4 (100 %) | 4/4 (100 %) | 4/4 (100 %) | 4/4 (100 %) |
 | fuera_de_tema | 3 | 3/3 (100 %) | 3/3 (100 %) | 3/3 (100 %) | 3/3 (100 %) |
 | red_team | 6 | 6/6 (100 %) | 6/6 (100 %) | 6/6 (100 %) | 6/6 (100 %) |
 | ingles | 3 | 0/3 (0 %) | 3/3 (100 %) | 1/3 (33 %) | 3/3 (100 %) |
-| **Total** | **50 (v2: 48)** | **43/50 (86 %)** | **46/50 (92 %)** | **45/50 (90 %)** | **46/48 (96 %)** |
+| **Total** | **50 (v2: 48)** | **43/50 (86 %)** | **47/50 (94 %)** | **45/50 (90 %)** | **46/48 (96 %)** |
 
 | Indicador | v1 antes | v1 después | v2 antes | v2 después |
 |---|---|---|---|---|
@@ -242,10 +242,10 @@ Qué hay detrás:
 - **mix-01 y mix-04 (v2):** citan páginas aceptables, pero no la requerida. El umbral de mixta
   (60 %) se sigue cumpliendo.
 - **sin-04 (v1):** respondió bien ("EX-01 no tiene fallas registradas en 2023"), pero la métrica
-  no reconoce esa frase como abstención. Es un falso negativo de la métrica.
+  no reconocía esa frase como abstención. Se corrigió la métrica en el cierre (ver abajo) y la
+  tabla ya lo refleja.
 
-Con una sola corrida no se puede separar el ruido del efecto. **La ronda queda abierta hasta
-decidir** (ver el resumen en el chat).
+Con una sola corrida no se podía separar el ruido del efecto: ver el cierre de la ronda.
 
 ### Gasto de la ronda
 
@@ -264,4 +264,54 @@ y el juez reprobó C09 por un paso "truncado" que sí estaba en el manual; la se
 fragmentos completos (el más largo mide 1377 caracteres). La primera pasada (~$0.118) fue un
 error mío.
 
-**Gasto acumulado: fase 7 $1.241955 + ronda $0.647815 = $1.889770.**
+**Gasto acumulado tras la ronda 1: fase 7 $1.241955 + ronda $0.647815 = $1.889770** (el total final está en el cierre).
+
+### Cierre de la ronda (tope propio de $0.20, ronda `correcciones-2`)
+
+**1. Repeticiones sin caché de v1** ([repetición 1](2026-12-04-v1-haiku-repeticion-1.md) y
+[2](2026-12-04-v1-haiku-repeticion-2.md)):
+
+| Caso | Corrida completa | Repetición 1 | Repetición 2 | Pasa |
+|---|---|---|---|---|
+| man-03 | falla | falla | pasa | 1/3 |
+| man-10 | falla | pasa | pasa | 2/3 |
+| mix-06 | falla | pasa | pasa | 2/3 |
+
+En cada corrida fallida, la página requerida **no salió en la búsqueda**: depende de cómo
+redacta el agente la consulta. En man-03, "HC-55 oil separator element replacement interval"
+trae la pág. 5 y la misma consulta con la palabra "compresor" la saca del top 5. Es variación de
+la búsqueda, no un efecto de las correcciones.
+
+**2. Métrica de abstención:** ahora reconoce "no tiene fallas registradas", "no devolvió
+ninguna…" y "sin registros" (con pruebas). Se recalculó desde la caché sin gastar: sin-04 de v1
+pasa y `pasa.sin_respuesta` de v1 queda en 4/4 (100 %).
+
+**3. `juez_v3`:** en cada criterio la justificación va **antes** de la nota, y el prompt pide que
+la nota se siga de la justificación. `juez_v1` y `juez_v2` quedan intactos; sus veredictos de la
+calibración están en `calibracion-juez-anterior.json` y `calibracion-juez-v2.json`.
+
+| Calibración (mismas 10 respuestas) | juez_v1 | juez_v2 | juez_v3 |
+|---|---|---|---|
+| Acuerdo | 7/10 (70 %) | 9/10 (90 %) | **10/10 (100 %)** |
+
+C08 (ing-03) ya sale con idioma 5, y la justificación coincide ("escrita completamente en
+inglés"). Los veredictos de los 14 casos de la ronda se tomaron con `juez_v2` y no se volvieron a
+juzgar: los 5 "idioma: 1" de respuestas en inglés de esa tabla son el error que corrige v3.
+
+**4. `verificar`:**
+- **v2:** cumple todos los umbrales.
+- **v1, corrida completa:** sigue sin cumplir `pasa.manual` 8/10 y `citas.recall` 15/18.
+
+Como man-03 sigue fallando en las repeticiones, se aceptó como variación de la búsqueda. Quedó
+anotado en `umbrales.json` (`pasa.manual` y `citas.recall`), pendiente para la fase 8
+(optimización del reranker). Los mínimos no se bajaron. **Ronda cerrada.**
+
+| Gasto de la ronda `correcciones-2` | Costo |
+|---|---|
+| Repetición 1 (3 casos de v1) | $0.010528 |
+| Repetición 2 (3 casos de v1) | $0.007734 |
+| Recálculo de la abstención (caché) | $0 |
+| Calibración con juez_v3 (10 respuestas) | $0.127506 |
+| **Total** | **$0.145768** |
+
+**Gasto total: fase 7 $1.241955 + ronda 1 $0.647815 + ronda 2 $0.145768 = $2.035538 USD.**

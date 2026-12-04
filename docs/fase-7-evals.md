@@ -286,7 +286,7 @@ ya existían, y **solo en `asistente_test`**:
 |---|---|
 | `evals/casos.jsonl` | El golden dataset |
 | `evals/umbrales.json` | Los mínimos de regresión |
-| `evals/calibracion.md`, `evals/calibracion-juez.json` y `calibracion-juez-anterior.json` | La calibración del juez (veredicto actual y el de `juez_v1`) |
+| `evals/calibracion.md`, `evals/calibracion-juez.json`, `calibracion-juez-anterior.json` y `calibracion-juez-v2.json` | La calibración del juez (veredicto actual, el de `juez_v1` y el de `juez_v2`) |
 | `evals/reportes/` | Reportes de cada corrida, comparaciones y `resumen-fase-7.md` |
 | `scripts/evals/casos.py` | Carga el dataset y calcula los valores esperados |
 | `scripts/evals/ejecutar.py` | Prepara `asistente_test`, registra el boletín, corre los casos y la búsqueda |
@@ -295,16 +295,21 @@ ya existían, y **solo en `asistente_test`**:
 | `scripts/evals/gasto.py` | Estimación, topes, libro de gasto y caché |
 | `scripts/evals/reporte.py` | Arma el reporte |
 | `scripts/evals/run.py`, `comparar.py`, `verificar.py` y `calibrar.py` | Los comandos |
-| `app/prompts/juez_v1.md` y `juez_v2.md` | La rúbrica del juez (v2: con toda la evidencia) |
+| `app/prompts/juez_v1.md`, `juez_v2.md` y `juez_v3.md` | La rúbrica del juez (v2: con toda la evidencia; v3: justificación antes de la nota) |
 | `scripts/evals/evidencia.py` | Lee de `asistente_test` todo lo que el agente recuperó |
 | `tests/test_evals.py` | 24 pruebas con resultados falsos ($0) |
 | `.github/workflows/evals.yml` | El workflow manual |
 
 ## Ronda de correcciones
 
-Después de calibrar al juez (acuerdo de 7/10) se corrigieron seis fallas y se volvió a medir.
-El antes y después, el gasto ($0.647815 de un tope de $0.65) y los umbrales que no se cumplen
-están en la sección 8 de `evals/reportes/resumen-fase-7.md`.
+Después de calibrar al juez (acuerdo de 7/10) se corrigieron seis fallas y se volvió a medir,
+en dos rondas: `correcciones-1` ($0.647815 de $0.65) y el cierre `correcciones-2` ($0.145768 de
+$0.20). El cierre trajo tres cambios:
+- `juez_v3`, con la justificación antes de la nota: acuerdo de 10/10 en la calibración;
+- la métrica de abstención corregida;
+- la variación de la búsqueda (man-03 y man-10) anotada en `umbrales.json` para la fase 8.
+
+El antes y después está en la sección 8 de `evals/reportes/resumen-fase-7.md`.
 
 | Cambio | Dónde |
 |---|---|

@@ -113,7 +113,7 @@
   },
   "sin_respuesta": {
    "n": 4,
-   "pasa": 3,
+   "pasa": 4,
    "herramientas_ok": 4,
    "citas_casos": 0,
    "citadas": 0,
@@ -194,7 +194,7 @@
  },
  "total": {
   "n": 50,
-  "pasa": 46,
+  "pasa": 47,
   "herramientas_ok": 50,
   "citas_casos": 18,
   "citadas": 48,
@@ -348,8 +348,8 @@
    "n": 4
   },
   "pasa.sin_respuesta": {
-   "valor": 0.75,
-   "conteo": 3,
+   "valor": 1.0,
+   "conteo": 4,
    "n": 4
   },
   "pasa.fuera_de_tema": {
@@ -368,8 +368,8 @@
    "n": 3
   },
   "pasa.total": {
-   "valor": 0.92,
-   "conteo": 46,
+   "valor": 0.94,
+   "conteo": 47,
    "n": 50
   },
   "herramientas.total": {
@@ -1652,10 +1652,8 @@
    "segundos": 6.0,
    "iteraciones": 4,
    "metricas": {
-    "pasa": false,
-    "motivos": [
-     "no dice que no encontró la información"
-    ],
+    "pasa": true,
+    "motivos": [],
     "herramientas_ok": true,
     "fuentes_usadas": [
      "historial"

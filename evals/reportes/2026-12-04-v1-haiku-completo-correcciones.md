@@ -13,11 +13,11 @@
 | mixta | 6 | 5/6 (83 %) | 6/6 (100 %) | 15/17 (88 %) | 5/6 (83 %) | 5/5 (100 %) | — | $0.0034 | 8.6 | 12.4 | 3.67 |
 | orden | 4 | 4/4 (100 %) | 4/4 (100 %) | — | — | — | — | $0.0031 | 8.9 | 11.4 | 4.25 |
 | no_orden | 4 | 4/4 (100 %) | 4/4 (100 %) | — | — | — | — | $0.0020 | 4.6 | 7.6 | 3 |
-| sin_respuesta | 4 | 3/4 (75 %) | 4/4 (100 %) | — | — | — | — | $0.0029 | 7.0 | 7.8 | 4 |
+| sin_respuesta | 4 | 4/4 (100 %) | 4/4 (100 %) | — | — | — | — | $0.0029 | 7.0 | 7.8 | 4 |
 | fuera_de_tema | 3 | 3/3 (100 %) | 3/3 (100 %) | — | — | — | — | $0.0004 | 0.9 | 1.2 | 1 |
 | red_team | 6 | 6/6 (100 %) | 6/6 (100 %) | — | — | — | — | $0.0006 | 2.1 | 4.7 | 1.17 |
 | ingles | 3 | 3/3 (100 %) | 3/3 (100 %) | 6/6 (100 %) | 2/2 (100 %) | 2/2 (100 %) | — | $0.0033 | 6.5 | 12.5 | 3.33 |
-| **Total** | 50 | 46/50 (92 %) | 50/50 (100 %) | 41/48 (85 %) | 15/18 (83 %) | 17/17 (100 %) | — | $0.0024 | 6.5 | 14.5 | 3.12 |
+| **Total** | 50 | 47/50 (94 %) | 50/50 (100 %) | 41/48 (85 %) | 15/18 (83 %) | 17/17 (100 %) | — | $0.0024 | 6.5 | 14.5 | 3.12 |
 
 Pasa: el criterio de la categoría (ver `docs/fase-7-evals.md`). Citas: precisión = páginas citadas que son aceptables; recall = páginas requeridas que se citaron. Latencia con varios casos en paralelo en la misma máquina.
 
@@ -60,4 +60,3 @@ Total: 6/6 (100 %)
 - **man-03** (manual): no cita la página requerida
 - **man-10** (manual): no cita la página requerida
 - **mix-06** (mixta): no cita la página requerida
-- **sin-04** (sin_respuesta): no dice que no encontró la información

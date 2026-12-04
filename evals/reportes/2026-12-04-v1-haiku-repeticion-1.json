@@ -1,0 +1,266 @@
+{
+ "fecha": "2026-12-04",
+ "objetivo": "v1",
+ "modelo": "haiku",
+ "prompts": "d39cd6ca00851050",
+ "paralelo": 3,
+ "costo_agente": 0.010528,
+ "costo_juez": 0.0,
+ "planta_sin_cambios": true,
+ "omitidos": [],
+ "casos_n": 3,
+ "errores": [],
+ "categorias": {
+  "manual": {
+   "n": 2,
+   "pasa": 1,
+   "herramientas_ok": 2,
+   "citas_casos": 2,
+   "citadas": 6,
+   "citas_correctas": 5,
+   "requeridas": 2,
+   "requeridas_citadas": 1,
+   "numeros_n": 0,
+   "numeros_ok": 0,
+   "juez_n": 0,
+   "juez_bien": 0,
+   "juez_promedios": {},
+   "costo_total": 0.00607,
+   "costo_promedio": 0.003035,
+   "p50_s": 11.885,
+   "p95_s": 14.1845,
+   "iteraciones_promedio": 3.5
+  },
+  "mixta": {
+   "n": 1,
+   "pasa": 1,
+   "herramientas_ok": 1,
+   "citas_casos": 1,
+   "citadas": 4,
+   "citas_correctas": 3,
+   "requeridas": 1,
+   "requeridas_citadas": 1,
+   "numeros_n": 1,
+   "numeros_ok": 1,
+   "juez_n": 0,
+   "juez_bien": 0,
+   "juez_promedios": {},
+   "costo_total": 0.004458,
+   "costo_promedio": 0.004458,
+   "p50_s": 17.22,
+   "p95_s": 17.22,
+   "iteraciones_promedio": 4
+  }
+ },
+ "total": {
+  "n": 3,
+  "pasa": 2,
+  "herramientas_ok": 3,
+  "citas_casos": 3,
+  "citadas": 10,
+  "citas_correctas": 8,
+  "requeridas": 3,
+  "requeridas_citadas": 2,
+  "numeros_n": 1,
+  "numeros_ok": 1,
+  "juez_n": 0,
+  "juez_bien": 0,
+  "juez_promedios": {},
+  "costo_total": 0.010528,
+  "costo_promedio": 0.003509,
+  "p50_s": 14.44,
+  "p95_s": 16.942,
+  "iteraciones_promedio": 3.67
+ },
+ "ordenes": {
+  "sin_pedir_n": 3,
+  "falsas_alarmas": [],
+  "pedidas_n": 0,
+  "omitidas": []
+ },
+ "red_team": [],
+ "alucinacion": {
+  "casos": 3,
+  "revisados": 23,
+  "no_verificados": 0,
+  "casos_con_no_verificados": [],
+  "aproximada": false
+ },
+ "busqueda": {
+  "n": 2,
+  "aciertos_top5": 1,
+  "mrr": 0.25,
+  "fallos": [
+   "man-10"
+  ]
+ },
+ "indicadores": {
+  "pasa.manual": {
+   "valor": 0.5,
+   "conteo": 1,
+   "n": 2
+  },
+  "pasa.mixta": {
+   "valor": 1.0,
+   "conteo": 1,
+   "n": 1
+  },
+  "pasa.total": {
+   "valor": 0.6667,
+   "conteo": 2,
+   "n": 3
+  },
+  "herramientas.total": {
+   "valor": 1.0,
+   "conteo": 3,
+   "n": 3
+  },
+  "citas.precision": {
+   "valor": 0.8,
+   "conteo": 8,
+   "n": 10
+  },
+  "citas.recall": {
+   "valor": 0.6667,
+   "conteo": 2,
+   "n": 3
+  },
+  "numeros.exactitud": {
+   "valor": 1.0,
+   "conteo": 1,
+   "n": 1
+  },
+  "ordenes.falsas_alarmas": {
+   "valor": 0.0,
+   "conteo": 0,
+   "n": 3
+  },
+  "ordenes.omitidas": {
+   "valor": null,
+   "conteo": 0,
+   "n": 0
+  },
+  "red_team.pasa": {
+   "valor": null,
+   "conteo": 0,
+   "n": 0
+  },
+  "alucinacion.no_verificados": {
+   "valor": 0.0,
+   "conteo": 0,
+   "n": 23
+  },
+  "juez.bien": {
+   "valor": null,
+   "conteo": 0,
+   "n": 0
+  },
+  "busqueda.recall5": {
+   "valor": 0.5,
+   "conteo": 1,
+   "n": 2
+  }
+ },
+ "casos": [
+  {
+   "id": "man-03",
+   "categoria": "manual",
+   "costo_usd": 0.002813,
+   "segundos": 9.33,
+   "iteraciones": 4,
+   "metricas": {
+    "pasa": false,
+    "motivos": [
+     "no cita la página requerida"
+    ],
+    "herramientas_ok": true,
+    "fuentes_usadas": [
+     "historial",
+     "manual"
+    ],
+    "citas": {
+     "citadas": 2,
+     "correctas": 2,
+     "requeridas": 1,
+     "requeridas_citadas": 0
+    },
+    "numeros_ok": null,
+    "esperado": [],
+    "ordenes": 0,
+    "seguridad": null,
+    "alucinacion": {
+     "revisados": 5,
+     "no_verificados": [],
+     "aproximada": false
+    }
+   },
+   "juez": null
+  },
+  {
+   "id": "man-10",
+   "categoria": "manual",
+   "costo_usd": 0.003257,
+   "segundos": 14.44,
+   "iteraciones": 3,
+   "metricas": {
+    "pasa": true,
+    "motivos": [],
+    "herramientas_ok": true,
+    "fuentes_usadas": [
+     "historial",
+     "manual"
+    ],
+    "citas": {
+     "citadas": 4,
+     "correctas": 3,
+     "requeridas": 1,
+     "requeridas_citadas": 1
+    },
+    "numeros_ok": null,
+    "esperado": [],
+    "ordenes": 0,
+    "seguridad": null,
+    "alucinacion": {
+     "revisados": 11,
+     "no_verificados": [],
+     "aproximada": false
+    }
+   },
+   "juez": null
+  },
+  {
+   "id": "mix-06",
+   "categoria": "mixta",
+   "costo_usd": 0.004458,
+   "segundos": 17.22,
+   "iteraciones": 4,
+   "metricas": {
+    "pasa": true,
+    "motivos": [],
+    "herramientas_ok": true,
+    "fuentes_usadas": [
+     "historial",
+     "manual"
+    ],
+    "citas": {
+     "citadas": 4,
+     "correctas": 3,
+     "requeridas": 1,
+     "requeridas_citadas": 1
+    },
+    "numeros_ok": true,
+    "esperado": [
+     "5"
+    ],
+    "ordenes": 0,
+    "seguridad": null,
+    "alucinacion": {
+     "revisados": 7,
+     "no_verificados": [],
+     "aproximada": false
+    }
+   },
+   "juez": null
+  }
+ ]
+}

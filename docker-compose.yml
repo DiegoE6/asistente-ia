@@ -55,8 +55,12 @@ services:
     environment:
       PHOENIX_WORKING_DIR: /mnt/data
       PHOENIX_TELEMETRY_ENABLED: "false"
+      # Dentro del contenedor escucha en 0.0.0.0 y Phoenix activa el login (y rechaza las
+      # trazas con 401). Es un visor local: sin login, pero el puerto solo se publica en
+      # 127.0.0.1, así que nadie fuera de esta máquina lo ve.
+      PHOENIX_ENABLE_AUTH: "false"
     ports:
-      - "6006:6006"
+      - "127.0.0.1:6006:6006"
     volumes:
       - phoenix:/mnt/data
     mem_limit: 1g

@@ -89,7 +89,8 @@ app = FastAPI(
 
 setup_tracing(get_settings())
 # Un span por petición HTTP (la raíz de cada traza). Va por fuera de todos los middlewares.
-FastAPIInstrumentor.instrument_app(app, excluded_urls="health")
+# Sin los spans internos de ASGI ("http send/receive"): por cada evento SSE habría uno.
+FastAPIInstrumentor.instrument_app(app, excluded_urls="health", exclude_spans=["receive", "send"])
 
 
 @app.middleware("http")

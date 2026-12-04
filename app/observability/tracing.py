@@ -32,9 +32,14 @@ def setup_tracing(settings: Settings) -> TracerProvider:
     global _provider
     if _provider is not None:
         return _provider
-    provider = TracerProvider(
-        resource=Resource.create({"service.name": settings.otel_service_name})
+    resource = Resource.create(
+        {
+            "service.name": settings.otel_service_name,
+            # Phoenix agrupa las trazas por proyecto con este atributo (si no, "default").
+            "openinference.project.name": settings.otel_service_name,
+        }
     )
+    provider = TracerProvider(resource=resource)
     endpoint = settings.otel_exporter_otlp_endpoint.rstrip("/")
     if endpoint:
         # Import aquí: sin visor no hace falta cargar el exportador.

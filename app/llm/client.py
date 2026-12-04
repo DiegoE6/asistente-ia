@@ -22,8 +22,20 @@ NO_KEY_MESSAGE = (
 
 @lru_cache
 def _build_client(api_key: str, timeout: float, max_retries: int) -> anthropic.Anthropic:
-    """Un cliente por configuración: reutiliza conexiones HTTP entre peticiones."""
-    return anthropic.Anthropic(api_key=api_key, timeout=timeout, max_retries=max_retries)
+    """Un cliente por configuración: reutiliza conexiones HTTP entre peticiones.
+
+    El SDK trae su propio span de OpenTelemetry por llamada y manda el trace context
+    (`traceparent`) a Anthropic. Se apagan los dos: el span `claude <nodo>` de
+    `app/observability/llm.py` ya lleva los mismos tokens más costo, nodo y versión del prompt
+    (con ambos, el visor contaría cada llamada dos veces), y a Anthropic no le hace falta
+    conocer nuestras trazas.
+    """
+    return anthropic.Anthropic(
+        api_key=api_key,
+        timeout=timeout,
+        max_retries=max_retries,
+        open_telemetry={"traces": {"enabled": False}, "propagation": False},
+    )
 
 
 def get_llm_client(settings: Annotated[Settings, Depends(get_settings)]) -> anthropic.Anthropic:

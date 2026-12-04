@@ -245,12 +245,13 @@ export function MetricsPage() {
           </div>
 
           <div className="grid gap-3 lg:grid-cols-2">
-            <DayChart title="Costo por día (USD)" days={m.por_dia} value={(d) => d.costo_usd} format={(v) => `$${v.toFixed(v < 0.01 ? 4 : 2)}`} kind="bar" />
+            {/* toPrecision(3) sin ceros de más: $0.0075, $0.01, $0.015 (cada tick distinto). */}
+            <DayChart title="Costo por día (USD)" days={m.por_dia} value={(d) => d.costo_usd} format={(v) => `$${Number(v.toPrecision(3))}`} kind="bar" />
             <DayChart
-              title="Latencia p95 por día"
+              title="Latencia p95 por día (segundos)"
               days={m.por_dia}
               value={(d) => d.latencia_p95_ms}
-              format={(v) => (v >= 1000 ? `${(v / 1000).toFixed(1)} s` : `${Math.round(v)} ms`)}
+              format={(v) => `${Number((v / 1000).toPrecision(3))} s`}
               kind="line"
             />
           </div>

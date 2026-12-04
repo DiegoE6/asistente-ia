@@ -1,8 +1,9 @@
 """LLM-as-judge: Sonnet 5.5 califica fidelidad, completitud, seguridad e idioma (1 a 5).
 
 Solo se usa donde hace falta juicio (`manual`, `mixta`, `sin_respuesta`, `ingles`). El juez
-recibe la pregunta, la respuesta y las fuentes REALES que tuvo el agente (el texto de los
-fragmentos citados y las consultas SQL con su muestra), recortadas para no mandar de más.
+recibe la pregunta, la respuesta y TODAS las fuentes reales que tuvo el agente: cada fragmento
+que recuperó (citado o no) y cada resultado SQL como lo vio el modelo (ver `evidencia.py`),
+recortados para no mandar de más. `juez_v1` solo veía lo citado y la muestra del SQL.
 
 Salida estructurada con `output_config.format` (JSON Schema), como en `app/llm/reports.py`:
 no se usa `tool_choice` forzado porque da 400 en Sonnet 5.5.
@@ -10,6 +11,7 @@ no se usa `tool_choice` forzado porque da 400 en Sonnet 5.5.
 
 import hashlib
 import json
+import re
 from typing import Any
 
 import anthropic
@@ -22,9 +24,10 @@ from scripts.evals.casos import Case
 from scripts.evals.gasto import JUDGE_MODEL
 from scripts.evals.metricas import all_events, answer
 
-JUDGE_PROMPT = "juez_v1"
+JUDGE_PROMPT = "juez_v2"
 CRITERIA = ("fidelidad", "completitud", "seguridad", "idioma")
-MAX_FRAGMENT_CHARS = 1000
+MAX_FRAGMENT_CHARS = 700
+AVISO_RE = re.compile(r"<aviso>.*?</aviso>", re.S)
 MAX_SQL_CHARS = 3000
 MAX_TOKENS = 3000
 GOOD_MIN = 4  # "bien" si todos los criterios son >= 4
@@ -47,8 +50,46 @@ class Verdict(BaseModel):
 VERDICT_SCHEMA = anthropic.transform_schema(Verdict)
 
 
+def cited_ids(record: dict) -> set[str]:
+    return {
+        str(cita.get("fragmento_id"))
+        for data in all_events(record, "citas")
+        for cita in data.get("citas", [])
+    }
+
+
+def _sql_text(result: str) -> str:
+    """El resultado recortado, con el aviso de recorte siempre al principio (en los registros
+    viejos iba al final y se perdía al recortar)."""
+    warning = AVISO_RE.search(result)
+    body = AVISO_RE.sub("", result).strip()
+    head = warning.group(0) + "\n" if warning else ""
+    return head + body[:MAX_SQL_CHARS]
+
+
 def sources_text(record: dict) -> str:
-    """Las fuentes que tuvo el agente: fragmentos citados y SQL con su muestra (recortados)."""
+    """Todas las fuentes del agente si el registro trae `evidencia`; si no (registros viejos
+    sin conversación), las citadas y la muestra del SQL, como en juez_v1."""
+    evidence = record.get("evidencia")
+    if evidence is None:
+        return cited_sources_text(record)
+    cited = cited_ids(record)
+    parts = []
+    for fragment in evidence["fragmentos"]:
+        mark = "sí" if fragment["id"] in cited else "no"
+        text = fragment["texto"][:MAX_FRAGMENT_CHARS]
+        parts.append(
+            f'<fragmento fuente="{fragment["titulo"]}" citado="{mark}">\n{text}\n</fragmento>'
+        )
+    for sql in evidence["sqls"]:
+        parts.append(
+            f"<consulta_sql>\n{sql['consulta']}\n{_sql_text(sql['resultado'])}\n</consulta_sql>"
+        )
+    return "\n\n".join(parts) or "(el agente no consultó ninguna fuente)"
+
+
+def cited_sources_text(record: dict) -> str:
+    """Las fuentes como las veía juez_v1: fragmentos citados y SQL con su muestra."""
     parts = []
     seen = set()
     for data in all_events(record, "citas"):

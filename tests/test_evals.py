@@ -9,7 +9,7 @@ from collections import Counter
 import pytest
 
 from app.config import Settings
-from scripts.evals import calibrar, comparar, verificar
+from scripts.evals import calibrar, comparar, evidencia, juez, verificar
 from scripts.evals.casos import Case, expected_values, load_cases, select_cases
 from scripts.evals.ejecutar import eval_settings, parse_sse, run_case
 from scripts.evals.gasto import Budget, Cache, Ledger, cache_key, phase_check, prompts_hash
@@ -486,3 +486,124 @@ def test_calibracion_elige_bajos_y_altos_y_mide_acuerdo():
     matches, rated, disagreements = calibrar.agreement(filled, verdicts)
     assert rated == 2
     assert matches + len(disagreements) == 2
+
+
+# ------------------------------------------- ronda de correcciones: evidencia completa
+
+
+def test_evidencia_de_los_mensajes_de_v1():
+    search = {
+        "type": "search_result",
+        "source": "f1",
+        "title": "HM-250 · pág. 7",
+        "content": [{"type": "text", "text": "Expected 175 bar"}],
+    }
+    messages = [
+        {"role": "user", "content": [{"type": "text", "text": "¿qué reviso?"}]},
+        {"role": "assistant", "content": [
+            {"type": "tool_use", "id": "t1", "name": "buscar_manual", "input": {}},
+            {"type": "tool_use", "id": "t2", "name": "consultar_historial",
+             "input": {"sql": "SELECT count(*) FROM ordenes_trabajo"}},
+            {"type": "tool_use", "id": "t3", "name": "consultar_historial", "input": {"sql": "x"}},
+        ]},
+        {"role": "user", "content": [
+            {"type": "tool_result", "tool_use_id": "t1", "content": [search]},
+            {"type": "tool_result", "tool_use_id": "t2", "content": "<resultado_sql>[[7]]"},
+            {"type": "tool_result", "tool_use_id": "t3", "content": "falló", "is_error": True},
+        ]},
+        {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "t1",
+                                      "content": [search]}]},  # repetido: no se duplica
+    ]  # fmt: skip
+
+    found = evidencia.from_messages(messages)
+
+    assert found["fragmentos"] == [
+        {"id": "f1", "titulo": "HM-250 · pág. 7", "texto": "Expected 175 bar"}
+    ]
+    assert found["sqls"] == [
+        {"consulta": "SELECT count(*) FROM ordenes_trabajo", "resultado": "<resultado_sql>[[7]]"}
+    ]  # fmt: skip
+
+
+def test_evidencia_de_los_hallazgos_de_v2():
+    findings = [
+        {"agente": "manual", "sqls": [], "fragmentos": [
+            {"fragmento_id": "f1", "equipo_modelo": "HX-90", "manual": "m.pdf", "pagina": 1,
+             "seccion": None, "texto": "SB-07"}]},
+        {"agente": "historial", "fragmentos": [],
+         "sqls": [{"consulta": "SELECT 1", "proposito": "p", "resultado": "[[1]]"}]},
+    ]  # fmt: skip
+
+    found = evidencia.from_findings(findings)
+
+    assert found["fragmentos"] == [{"id": "f1", "titulo": "HX-90 · pág. 1", "texto": "SB-07"}]
+    assert found["sqls"] == [{"consulta": "SELECT 1", "resultado": "[[1]]"}]
+
+
+OLD_SQL = "[[1]]\n<aviso>Resultado recortado</aviso>"  # así venía el aviso antes (al final)
+
+
+def test_el_juez_ve_todo_lo_recuperado_y_si_se_cito():
+    rec = record(
+        eventos=[("citas", {"citas": [cita("hm", 7) | {"fragmento_id": "f1"}]})],
+        evidencia={
+            "fragmentos": [
+                {"id": "f1", "titulo": "HM-250 · pág. 7", "texto": "175 bar"},
+                {"id": "f2", "titulo": "HM-250 · pág. 3", "texto": "LOTO"},
+            ],
+            "sqls": [{"consulta": "SELECT *", "resultado": OLD_SQL}],
+        },
+    )  # fmt: skip
+
+    text = juez.sources_text(rec)
+
+    assert 'fuente="HM-250 · pág. 7" citado="sí"' in text
+    assert 'fuente="HM-250 · pág. 3" citado="no"' in text and "LOTO" in text
+    # El aviso de recorte queda antes de las filas aunque en el registro viniera al final.
+    assert text.index("<aviso>") < text.index("[[1]]")
+
+
+def test_el_juez_sin_evidencia_usa_lo_citado():
+    rec = record(eventos=[("citas", {"citas": [cita("hm", 7, "solo lo citado")]})])
+
+    assert "solo lo citado" in juez.sources_text(rec)
+
+
+def test_alucinacion_v1_con_evidencia_completa_no_es_aproximada():
+    rec = record(
+        texto="Mide la presión: deben ser 175 bar.",
+        evidencia={"fragmentos": [{"id": "f", "titulo": "HM-250 · pág. 7", "texto": "175 bar"}],
+                   "sqls": []},
+    )  # fmt: skip
+
+    result = hallucination(rec)
+
+    assert result["aproximada"] is False
+    assert result["no_verificados"] == []
+
+
+def test_libro_de_gasto_por_ronda(tmp_path):
+    path = tmp_path / "gasto.jsonl"
+    Ledger(path).add("fase", "man-01", 1.4)
+    ronda = Ledger(path, ronda="correcciones-1")
+    ronda.add("corrida", "man-01", 0.3)
+
+    assert Ledger(path).total() == pytest.approx(1.4)  # la fase no cuenta la ronda
+    assert ronda.total() == pytest.approx(0.3)
+    assert ronda.cap == 0.65
+    assert phase_check(ronda, 0.3) is None
+    assert "la ronda correcciones-1" in phase_check(ronda, 0.4)
+
+
+def test_calibracion_cambia_las_fuentes_sin_tocar_calificaciones():
+    block = "<summary>Fuentes que tuvo el copiloto</summary>\n\n```\n{}\n```\n\n</details>"
+    markdown = "\n".join(
+        [block.format("viejas 1"), "**Tu calificación:** bien",
+         block.format("viejas 2"), "**Tu calificación:** mal"]
+    )  # fmt: skip
+
+    updated = calibrar.replace_sources(markdown, ["nuevas \1 uno", "nuevas dos"])
+
+    assert "viejas" not in updated
+    assert "nuevas \1 uno" in updated and "nuevas dos" in updated
+    assert calibrar.RATING_RE.findall(updated) == ["bien", "mal"]

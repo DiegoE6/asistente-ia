@@ -7,6 +7,13 @@
 guarda los veredictos aparte en `evals/calibracion-juez.json`. Elige respuestas con puntajes
 bajos y altos, de varias categorías. Sin `--generar`, lee tus calificaciones ("bien" o "mal")
 y calcula el % de acuerdo y la lista de desacuerdos.
+
+    uv run python -m scripts.evals.calibrar --rejuzgar --ronda correcciones-1
+
+`--rejuzgar` vuelve a juzgar LAS MISMAS respuestas con el prompt actual del juez y la
+evidencia completa (leída de asistente_test), actualiza las fuentes de `calibracion.md` sin
+tocar tus calificaciones y guarda el veredicto anterior en `calibracion-juez-anterior.json`
+para comparar el acuerdo antes y después.
 """
 
 import argparse
@@ -16,12 +23,22 @@ import statistics
 import sys
 from pathlib import Path
 
+import anthropic
+
+from app.config import Settings
 from scripts.evals.casos import load_cases
-from scripts.evals.juez import sources_text
+from scripts.evals.ejecutar import eval_settings
+from scripts.evals.evidencia import collect
+from scripts.evals.gasto import JUDGE_COST, RESULTS_DIR, ROUND_CAPS, Ledger, phase_check
+from scripts.evals.juez import JUDGE_PROMPT, judge, sources_text
 from scripts.evals.metricas import answer, ratio
 
 CALIBRATION_MD = Path("evals/calibracion.md")
 CALIBRATION_JSON = Path("evals/calibracion-juez.json")
+PREVIOUS_JSON = Path("evals/calibracion-juez-anterior.json")
+SOURCES_RE = re.compile(
+    r"(<summary>Fuentes que tuvo el copiloto</summary>\n\n```\n).*?(\n```\n\n</details>)", re.S
+)
 SIZE = 10
 RATING_RE = re.compile(r"^\*\*Tu calificación:\*\*\s*(\S+)", re.M)
 MAX_SOURCES_CHARS = 2500
@@ -106,11 +123,78 @@ def agreement(markdown: str, verdicts: list[dict]) -> tuple[int, int, list[str]]
     return matches, rated, disagreements
 
 
+def find_record(item: dict) -> dict:
+    """El registro crudo de una respuesta de la calibración (por id y corrida)."""
+    for path in sorted(RESULTS_DIR.glob(f"*-{item['corrida']}.json")):
+        records = json.loads(path.read_text("utf-8"))
+        if item["id"] in records:
+            return records[item["id"]]
+    raise SystemExit(f"No encontré el registro de {item['id']} ({item['corrida']}).")
+
+
+def replace_sources(markdown: str, sources: list[str]) -> str:
+    """Cambia el bloque de fuentes de cada respuesta, en orden, sin tocar lo demás."""
+    found = SOURCES_RE.findall(markdown)
+    if len(found) != len(sources):
+        raise SystemExit(
+            f"calibracion.md tiene {len(found)} bloques de fuentes, no {len(sources)}."
+        )
+    replacements = iter(sources)
+    # La función de reemplazo evita que re.sub interprete "\\" o "\1" dentro de las fuentes.
+    return SOURCES_RE.sub(lambda m: m.group(1) + next(replacements) + m.group(2), markdown)
+
+
+def rejudge(ronda: str | None) -> int:
+    """Vuelve a juzgar las mismas respuestas con la evidencia completa."""
+    old = json.loads(CALIBRATION_JSON.read_text("utf-8"))
+    ledger = Ledger(ronda=ronda)
+    problem = phase_check(ledger, JUDGE_COST * len(old))
+    if problem:
+        print(problem)
+        return 1
+    settings = eval_settings(Settings(), "haiku")
+    api = anthropic.Anthropic(
+        api_key=settings.anthropic_api_key.get_secret_value(),
+        max_retries=settings.anthropic_max_retries,
+        timeout=120,
+    )
+    cases = {c.id: c for c in load_cases()}
+    new, sources = [], []
+    for item in old:
+        record = find_record(item)
+        record["evidencia"] = collect(settings.database_url, record)
+        verdict = judge(api, settings, cases[item["id"]], record)
+        ledger.add("calibracion-rejuzgar", f"juez {item['id']}", verdict["costo_usd"])
+        if "error" in verdict:
+            raise SystemExit(f"El juez falló en {item['id']}: {verdict['error']}")
+        new.append(
+            {"id": item["id"], "corrida": item["corrida"], "prompt": JUDGE_PROMPT, **verdict}
+        )
+        sources.append(sources_text(record))
+        print(f"  {item['id']:<8} {verdict['puntajes']}  bien={verdict['bien']}")
+    markdown = CALIBRATION_MD.read_text("utf-8")
+    before = agreement(markdown, old)
+    CALIBRATION_MD.write_text(replace_sources(markdown, sources), "utf-8")
+    if not PREVIOUS_JSON.exists():
+        PREVIOUS_JSON.write_text(json.dumps(old, ensure_ascii=False, indent=1), "utf-8")
+    CALIBRATION_JSON.write_text(json.dumps(new, ensure_ascii=False, indent=1), "utf-8")
+    after = agreement(markdown, new)
+    print(f"Acuerdo antes: {ratio(before[0], before[1])}; después: {ratio(after[0], after[1])}")
+    for line in after[2]:
+        print(f"  - {line}")
+    print(f"Gastado: ${ledger.total():.6f} de ${ledger.cap:.2f} USD")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Calibración del juez")
     parser.add_argument("--generar", nargs="+", type=Path, help="resultados crudos (JSON)")
+    parser.add_argument("--rejuzgar", action="store_true", help="juzga otra vez (cuesta)")
+    parser.add_argument("--ronda", choices=sorted(ROUND_CAPS), help="gasto con su propio tope")
     args = parser.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8")
+    if args.rejuzgar:
+        return rejudge(args.ronda)
     if args.generar:
         records = []
         for path in args.generar:

@@ -6,6 +6,8 @@
 - Tope por corrida (`Budget`): antes de lanzar cada caso suma lo gastado + lo que está en curso
   + lo estimado del caso; si pasa el tope, ya no lanza más.
 - Tope de la fase (`Ledger`): cada costo real se anota en `evals/resultados/gasto.jsonl`.
+  Una ronda posterior (por ejemplo la de correcciones) se anota con su campo `ronda` y tiene
+  su propio tope en `ROUND_CAPS`; el tope de la fase solo cuenta lo que no es de una ronda.
 - Caché: la llave cambia si cambia el caso, el objetivo, el modelo, algún system prompt o la
   configuración que afecta la respuesta; si nada cambió, no se vuelve a pagar.
 """
@@ -25,6 +27,7 @@ CACHE_DIR = RESULTS_DIR / "cache"
 LEDGER_PATH = RESULTS_DIR / "gasto.jsonl"
 PROMPTS_DIR = Path("app/prompts")
 PHASE_CAP_USD = 1.50
+ROUND_CAPS = {"correcciones-1": 0.65}  # rondas después de cerrar la fase 7
 
 MODELS = {"haiku": "claude-haiku-5-5", "sonnet": "claude-sonnet-5-5"}
 JUDGE_MODEL = "claude-sonnet-5-5"
@@ -43,7 +46,7 @@ BASE_COST = {
 }
 TARGET_FACTOR = {"v1": 1.0, "v2": 1.4}  # v2 suma router y síntesis
 MODEL_FACTOR = {"haiku": 1.0, "sonnet": 11.0}  # medido: un caso de historial costó 10.6x
-JUDGE_COST = 0.009  # una llamada del juez (Sonnet) con fuentes recortadas
+JUDGE_COST = 0.014  # una llamada del juez (Sonnet); juez_v2 manda toda la evidencia recuperada
 
 # Lo que cambia la respuesta además de los prompts: si cambia, la caché no sirve.
 CONFIG_KEYS = (
@@ -107,17 +110,28 @@ class Cache:
 
 
 class Ledger:
-    """Todo lo que se gastó en la fase (agente y juez, con pruebas y reintentos)."""
+    """Todo lo que se gastó (agente y juez, con pruebas y reintentos).
 
-    def __init__(self, path: Path = LEDGER_PATH) -> None:
+    Sin `ronda` es el gasto de la fase 7; con `ronda`, cada línea nueva lleva ese campo y
+    `total()` solo suma las de esa ronda.
+    """
+
+    def __init__(self, path: Path = LEDGER_PATH, ronda: str | None = None) -> None:
         self.path = path
+        self.ronda = ronda
         self._lock = threading.Lock()
+
+    @property
+    def cap(self) -> float:
+        return ROUND_CAPS[self.ronda] if self.ronda else PHASE_CAP_USD
 
     def add(self, run: str, concept: str, cost: float) -> None:
         if cost <= 0:
             return
         line = {"fecha": datetime.now().isoformat(timespec="seconds"), "corrida": run}
         line |= {"concepto": concept, "costo_usd": round(cost, 6)}
+        if self.ronda:
+            line["ronda"] = self.ronda
         with self._lock:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             with self.path.open("a", encoding="utf-8") as file:
@@ -126,8 +140,8 @@ class Ledger:
     def total(self) -> float:
         if not self.path.exists():
             return 0.0
-        lines = self.path.read_text("utf-8").splitlines()
-        return round(sum(json.loads(line)["costo_usd"] for line in lines if line), 6)
+        lines = [json.loads(line) for line in self.path.read_text("utf-8").splitlines() if line]
+        return round(sum(x["costo_usd"] for x in lines if x.get("ronda") == self.ronda), 6)
 
 
 class Budget:
@@ -155,12 +169,13 @@ class Budget:
             self.spent += actual
 
 
-def phase_check(ledger: Ledger, estimate: float, cap: float = PHASE_CAP_USD) -> str | None:
-    """Mensaje de error si la estimación no cabe en lo que queda del tope de la fase."""
-    spent = ledger.total()
+def phase_check(ledger: Ledger, estimate: float) -> str | None:
+    """Mensaje de error si la estimación no cabe en lo que queda del tope (fase o ronda)."""
+    spent, cap = ledger.total(), ledger.cap
+    scope = f"la ronda {ledger.ronda}" if ledger.ronda else "la fase"
     if spent + estimate > cap:
         return (
-            f"No cabe en el tope de la fase: llevas ${spent:.4f} de ${cap:.2f} y esta corrida "
+            f"No cabe en el tope de {scope}: llevas ${spent:.4f} de ${cap:.2f} y esta corrida "
             f"se estima en ${estimate:.4f}. Usa --limite o --categoria para correr menos casos."
         )
     return None

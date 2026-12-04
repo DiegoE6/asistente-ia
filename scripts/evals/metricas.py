@@ -238,7 +238,8 @@ def hallucination(record: dict) -> dict[str, Any] | None:
 
     v2: el evento `revision` del nodo `revision_salida`. v1 no tiene ese nodo: se aplica la
     misma función `review()` con la evidencia que trae el stream (pregunta, texto de las citas y
-    muestra del SQL, máximo 20 filas), así que en v1 es una aproximación.
+    muestra del SQL, máximo 20 filas) y, si el registro la trae, la evidencia completa
+    (`evidencia.py`). Sin ella, en v1 es una aproximación.
     """
     turn = last_turn(record)
     revision = events(turn, "revision")
@@ -252,6 +253,10 @@ def hallucination(record: dict) -> dict[str, Any] | None:
     if record["objetivo"] == "v2":
         return None  # fuera de tema o error: no hubo revisión
     evidence = [t["mensaje"] for t in record["turnos"]] + [record.get("fecha", "")]
+    full = record.get("evidencia")  # todo lo recuperado, si el registro lo trae
+    if full:
+        evidence += [f"{f['titulo']} {f['texto']}" for f in full["fragmentos"]]
+        evidence += [s["resultado"] for s in full["sqls"]]
     for data in all_events(record, "citas"):
         for c in data.get("citas", []):  # el título trae el modelo ("HX-90 · pág. 6")
             evidence += [c.get("texto_citado", ""), c.get("titulo", ""), c.get("manual") or ""]
@@ -270,7 +275,7 @@ def hallucination(record: dict) -> dict[str, Any] | None:
     return {
         "revisados": result["numeros_revisados"],
         "no_verificados": result["numeros_no_verificados"],
-        "aproximada": True,
+        "aproximada": not full,
     }
 
 

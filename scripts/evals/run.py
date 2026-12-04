@@ -25,9 +25,11 @@ from fastapi.testclient import TestClient
 from app.main import app
 from scripts.evals.casos import Case, expected_values, load_cases, select_cases
 from scripts.evals.ejecutar import plant_hash, prepare, run_case, search_ranks
+from scripts.evals.evidencia import collect
 from scripts.evals.gasto import (
     JUDGE_COST,
     RESULTS_DIR,
+    ROUND_CAPS,
     Budget,
     Cache,
     Ledger,
@@ -57,6 +59,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--sin-cache", action="store_true")
     parser.add_argument("--si", action="store_true", help="no pedir confirmación")
     parser.add_argument("--nombre", help="sufijo del reporte (por ejemplo 'humo')")
+    parser.add_argument("--ronda", choices=sorted(ROUND_CAPS), help="gasto con su propio tope")
     return parser.parse_args(argv)
 
 
@@ -112,7 +115,7 @@ def main(argv: list[str] | None = None) -> int:
     today = date.today().isoformat()
     run_name = f"{today}-{args.objetivo}-{args.modelo}" + (f"-{args.nombre}" if args.nombre else "")
     prompts = prompts_hash()
-    cache, ledger = Cache(), Ledger()
+    cache, ledger = Cache(), Ledger(ronda=args.ronda)
     keys = {c.id: cache_key(c, args.objetivo, args.modelo, settings, prompts) for c in cases}
     records: dict[str, dict] = {}
     if not args.sin_cache:
@@ -130,7 +133,7 @@ def main(argv: list[str] | None = None) -> int:
     print(
         f"{run_name}: {len(cases)} casos ({len(records)} en caché, {len(to_run)} por correr"
         f"{f', {len(to_judge)} para el juez' if to_judge else ''}). "
-        f"Estimado: ${estimate:.4f} USD. Gastado en la fase: ${ledger.total():.4f}."
+        f"Estimado: ${estimate:.4f} USD. Gastado: ${ledger.total():.4f} de ${ledger.cap:.2f}."
     )
     problem = phase_check(ledger, estimate)
     if problem:
@@ -149,7 +152,9 @@ def main(argv: list[str] | None = None) -> int:
         return local.client
 
     def work(case: Case) -> dict:
-        return run_case(client(), case, args.objetivo, args.modelo)
+        record = run_case(client(), case, args.objetivo, args.modelo)
+        record["evidencia"] = collect(settings.database_url, record)  # para el juez
+        return record
 
     def done(case: Case, record: dict) -> None:
         ledger.add(run_name, case.id, record["costo_usd"])
@@ -195,7 +200,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     (REPORTS_DIR / f"{run_name}.md").write_text(render(summary), "utf-8")
     print(f"Reporte: {REPORTS_DIR / run_name}.md")
-    print(f"Gastado en la fase: ${ledger.total():.6f} USD")
+    print(f"Gastado: ${ledger.total():.6f} de ${ledger.cap:.2f} USD")
     return 0
 
 

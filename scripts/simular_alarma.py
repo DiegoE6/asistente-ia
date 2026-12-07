@@ -32,7 +32,7 @@ import urllib.error
 import urllib.request
 from datetime import UTC, datetime
 
-from app.config import get_settings
+from app.config import Settings, get_settings
 from app.integrations import signing
 
 WRONG_SECRET = "este-no-es-el-secreto-de-la-planta-0000000"
@@ -133,9 +133,11 @@ def wait_for(client: Client, event_ids: list[str], timeout_s: float = 120) -> No
 
 
 def run(args: argparse.Namespace) -> bool:
-    settings = get_settings()
+    # Fase 11: --env-file .env.prod para firmar contra el compose de producción. El secreto se
+    # lee del archivo y nunca se imprime.
+    settings = Settings(_env_file=args.env_file) if args.env_file else get_settings()
     if settings.webhook_secreto_entrante is None:
-        sys.exit("Falta WEBHOOK_SECRETO_ENTRANTE en .env (el mismo que usa la API).")
+        sys.exit("Falta WEBHOOK_SECRETO_ENTRANTE (el mismo que usa la API).")
     client = Client(args.url, settings.webhook_secreto_entrante.get_secret_value(), args.api_key)
     scenarios = (
         ["firma-invalida", "viejo", "invalido", "inyeccion", "duplicado"]
@@ -214,6 +216,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--temperatura", type=float, default=None, help="°C")
     parser.add_argument("--esperar", action="store_true", help="espera el diagnóstico")
     parser.add_argument("--api-key", default=os.environ.get("ASISTENTE_API_KEY"))
+    parser.add_argument("--env-file", help="secreto de otro archivo (.env.prod)")
     args = parser.parse_args(argv)
     if not run(args):
         sys.exit(1)

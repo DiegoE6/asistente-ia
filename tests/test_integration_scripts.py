@@ -69,6 +69,7 @@ def args(**changes) -> argparse.Namespace:
         temperatura=None,
         esperar=False,
         api_key=None,
+        env_file=None,
     )
     for key, value in changes.items():
         setattr(parsed, key, value)
@@ -97,3 +98,21 @@ def test_permisos_del_script():
         api_keys.parse_permisos("lectura,root")
     with pytest.raises(argparse.ArgumentTypeError):
         api_keys.parse_permisos("")
+
+
+def test_simulator_reads_secret_from_env_file(tmp_path, monkeypatch):
+    """Fase 11: --env-file firma con el secreto de ese archivo (p. ej. .env.prod)."""
+    env_file = tmp_path / ".env.prueba"
+    env_file.write_text("WEBHOOK_SECRETO_ENTRANTE=secreto-del-archivo\n", encoding="utf-8")
+    monkeypatch.delenv("WEBHOOK_SECRETO_ENTRANTE", raising=False)
+    seen: list[str] = []
+
+    class SpyClient:
+        def __init__(self, base_url, secret, api_key):
+            seen.append(secret)
+            raise SystemExit(0)
+
+    monkeypatch.setattr(simular_alarma, "Client", SpyClient)
+    with pytest.raises(SystemExit):
+        simular_alarma.run(args(env_file=str(env_file)))
+    assert seen == ["secreto-del-archivo"]

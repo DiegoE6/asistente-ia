@@ -3,6 +3,7 @@
 import { AlertTriangle, Siren } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { AnswerMarkdown } from "@/components/chat/answer-markdown";
 import { DuotonePhoto } from "@/components/ui/photo";
 import { formatDateTime, formatReadings } from "@/lib/format";
 import { ORDER_STATE_LABELS, ORDER_TYPE_LABELS, photoForType, PRIORITY_LABELS, SEVERITY_LABELS } from "@/lib/labels";
@@ -74,6 +75,9 @@ const PRIORITY_TONE: Record<Priority, string> = {
   alta: "text-warn border-warn/50",
   critica: "text-fail border-fail/60",
 };
+
+const NO_CITATIONS: never[] = [];
+const noop = () => {};
 
 const STATE_LED: Record<OrderState, string | undefined> = { borrador: "running", confirmada: "ok", descartada: undefined };
 
@@ -148,7 +152,14 @@ export function OrderCard({
             <dt className="text-text-2">Trabajo</dt>
             <dd>{order.descripcion}</dd>
             <dt className="text-text-2">{order.origen === "alarma_automatica" ? "Diagnóstico" : "Por qué"}</dt>
-            <dd className="whitespace-pre-line text-text-2">{order.justificacion}</dd>
+            <dd className="text-text-2">
+              {order.origen === "alarma_automatica" ? (
+                // El diagnóstico viene en Markdown (como en el chat); react-markdown no interpreta HTML.
+                <AnswerMarkdown text={order.justificacion} citations={NO_CITATIONS} onCite={noop} />
+              ) : (
+                order.justificacion
+              )}
+            </dd>
             {order.resuelto_por && (
               <>
                 <dt className="text-text-2">Resolvió</dt>

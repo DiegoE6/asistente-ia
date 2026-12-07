@@ -74,28 +74,37 @@ def justification(
     no_ai_reason: str | None,
     settings: Settings,
 ) -> str:
-    """Lecturas (armadas por el código) + diagnóstico (recortado) + fuentes citadas."""
+    """Lecturas (armadas por el código) + diagnóstico (recortado) + fuentes citadas.
+
+    En Markdown (la bandeja lo muestra igual que el chat): párrafos separados por una línea en
+    blanco, fuentes como lista y el SQL entre backticks (si no, el `*` de `COUNT(*)` se leería
+    como énfasis)."""
     lines = [
         f"Alarma automática {event.codigo_alarma} (severidad {event.severidad}) en"
         f" {ctx.equipo_codigo}, {local_time(event.ocurrio_en, settings.planta_zona_horaria)}"
         " (hora de la planta).",
+        "",
         f"Lecturas: {format_lecturas(event.lecturas)}.",
         "",
     ]
     if diagnosis is not None and diagnosis.texto:
         lines += [
             "Diagnóstico automático (agente v1):",
+            "",
             _cut(diagnosis.texto, settings.alarma_diagnostico_max_caracteres),
         ]
         fuentes = [
-            f"[{c.get('numero')}] {c.get('manual') or c.get('titulo')}, pág. {c.get('pagina')}"
+            f"- [{c.get('numero')}] {c.get('manual') or c.get('titulo')}, pág. {c.get('pagina')}"
             for c in diagnosis.citas
         ]
-        fuentes += [f"SQL: {_cut(q, MAX_CONSULTA)}" for q in diagnosis.consultas[:MAX_CONSULTAS]]
+        fuentes += [
+            f"- SQL: `{_cut(q, MAX_CONSULTA).replace('`', '')}`"
+            for q in diagnosis.consultas[:MAX_CONSULTAS]
+        ]
         if fuentes:
-            lines += ["", "Fuentes:", *fuentes]
+            lines += ["", "Fuentes:", "", *fuentes]
     if no_ai_reason:
-        lines.append(no_ai_reason)
+        lines += ["", no_ai_reason]
     lines += ["", "Antes de intervenir el equipo: bloqueo y etiquetado (LOTO)."]
     return "\n".join(lines).strip()
 

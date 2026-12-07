@@ -74,7 +74,7 @@ function EventsTable({ events }: { events: AlarmEvent[] }) {
                   {event.evento_id}
                 </span>
               </td>
-              <td className="px-3 py-2 font-mono">
+              <td className="whitespace-nowrap px-3 py-2 font-mono">
                 {event.equipo_codigo} <span className="text-cyan">{event.codigo_alarma}</span>
               </td>
               <td className="px-3 py-2">

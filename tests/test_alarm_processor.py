@@ -110,7 +110,7 @@ def test_crea_el_borrador_con_datos_del_evento_y_el_diagnostico(deps, plant_sour
     assert "vibración 8.2 mm/s" in draft.justificacion
     assert "Rodamiento lado acople" in draft.justificacion
     assert "halverd-hx-90.pdf, pág. 8" in draft.justificacion
-    assert "SQL: SELECT COUNT(*)" in draft.justificacion
+    assert "- SQL: `SELECT COUNT(*)" in draft.justificacion
     assert "LOTO" in draft.justificacion
     assert "Temperatura" not in draft.descripcion and "E-214" in draft.descripcion
 

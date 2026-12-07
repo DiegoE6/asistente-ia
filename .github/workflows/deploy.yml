@@ -1,0 +1,86 @@
+name: Deploy a AWS (NO PROBADO)
+
+# ⚠️ NO PROBADO: el proyecto NO está desplegado (fase 11: Terraform validado, no aplicado).
+# Este workflow nunca se ha ejecutado contra una cuenta real. Queda como referencia de cómo
+# sería el deploy si algún día se aplica infra/terraform.
+#
+# Qué hace: con OIDC (sin claves de AWS guardadas) asume el rol que crea Terraform y, por SSM
+# (sin SSH), le dice a la instancia que baje el compose y el Caddyfile de ESE commit y las
+# imágenes de GHCR fijadas por ese mismo SHA, y que reinicie lo que cambió.
+#
+# Solo se lanza a mano. Si faltan las variables del repo AWS_ROLE_ARN, AWS_REGION y
+# AWS_INSTANCE_ID (salidas de Terraform), no hace nada y lo avisa.
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "SHA completo (40 caracteres) del commit cuyas imágenes ya están en GHCR"
+        required: true
+
+permissions:
+  contents: read
+  id-token: write # para pedir el token OIDC que AWS cambia por credenciales temporales
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CONFIGURADO: ${{ vars.AWS_ROLE_ARN != '' && vars.AWS_REGION != '' && vars.AWS_INSTANCE_ID != '' }}
+      IMAGE_TAG: ${{ inputs.image_tag }}
+    steps:
+      - name: Sin infraestructura no se despliega
+        if: env.CONFIGURADO != 'true'
+        run: echo "::notice::Faltan AWS_ROLE_ARN, AWS_REGION o AWS_INSTANCE_ID; no hay nada desplegado."
+
+      # El tag va por variable de entorno (no interpolado en el script) y se valida: así nadie
+      # puede inyectar comandos por el input.
+      - name: Validar el tag
+        if: env.CONFIGURADO == 'true'
+        run: |
+          [[ "$IMAGE_TAG" =~ ^[0-9a-f]{40}$ ]] || { echo "image_tag debe ser un SHA de 40 hex"; exit 1; }
+          owner="$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')"
+          for image in api web; do
+            docker manifest inspect "ghcr.io/${owner}/asistente-ia-${image}:${IMAGE_TAG}" > /dev/null
+          done
+          echo "OWNER=${owner}" >> "$GITHUB_ENV"
+
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        if: env.CONFIGURADO == 'true'
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Desplegar por SSM
+        if: env.CONFIGURADO == 'true'
+        env:
+          INSTANCE_ID: ${{ vars.AWS_INSTANCE_ID }}
+        run: |
+          raw="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${IMAGE_TAG}"
+          cat > comandos.json <<JSON
+          {"commands": [
+            "set -euo pipefail",
+            "cd /opt/asistente",
+            "curl -fsSL -o docker-compose.prod.yml ${raw}/docker-compose.prod.yml",
+            "curl -fsSL -o deploy/Caddyfile ${raw}/deploy/Caddyfile",
+            "sed -i 's|^IMAGEN_API=.*|IMAGEN_API=ghcr.io/${OWNER}/asistente-ia-api:${IMAGE_TAG}|' .env.prod",
+            "sed -i 's|^IMAGEN_WEB=.*|IMAGEN_WEB=ghcr.io/${OWNER}/asistente-ia-web:${IMAGE_TAG}|' .env.prod",
+            "docker compose -f docker-compose.prod.yml --env-file .env.prod pull",
+            "docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --no-build",
+            "docker compose -f docker-compose.prod.yml --env-file .env.prod ps"
+          ]}
+          JSON
+          command_id="$(aws ssm send-command --instance-ids "$INSTANCE_ID" \
+            --document-name AWS-RunShellScript --comment "deploy ${IMAGE_TAG:0:12}" \
+            --parameters file://comandos.json --query Command.CommandId --output text)"
+          aws ssm wait command-executed --command-id "$command_id" --instance-id "$INSTANCE_ID" || true
+          aws ssm get-command-invocation --command-id "$command_id" --instance-id "$INSTANCE_ID" \
+            --query '{estado:Status,salida:StandardOutputContent,error:StandardErrorContent}'
+          status="$(aws ssm get-command-invocation --command-id "$command_id" \
+            --instance-id "$INSTANCE_ID" --query Status --output text)"
+          [ "$status" = "Success" ]

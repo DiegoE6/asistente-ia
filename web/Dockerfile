@@ -12,6 +12,11 @@ ENV API_URL=$API_URL NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
 FROM node:22-alpine
+# El servidor no usa npm ni corepack: se quitan (traían todas las vulnerabilidades que reportaba
+# Trivy en esta imagen) y se aplican los parches de Alpine.
+RUN apk upgrade --no-cache \
+    && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx \
+        /usr/local/bin/corepack
 WORKDIR /web
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 COPY --from=build /web/.next/standalone ./

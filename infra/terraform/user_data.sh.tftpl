@@ -1,0 +1,69 @@
+#!/bin/bash
+# Primer arranque de la instancia (cloud-init). Es una plantilla de Terraform: lo que lleva
+# $$ delante es de bash y lo demás lo llena Terraform. NO PROBADO en AWS (validado, no aplicado).
+set -euo pipefail
+exec > >(tee -a /var/log/asistente-user-data.log) 2>&1
+
+# 1. Docker y el plugin compose (versión fija, verificada con su SHA-256).
+dnf install -y docker
+systemctl enable --now docker
+COMPOSE_VERSION=v5.8.1
+COMPOSE_SHA256=cf2713394ca63900da5d00e0be12045634cea93a504e1ab2f2ae24eed7f2d359
+mkdir -p /usr/local/lib/docker/cli-plugins
+curl -fsSL -o /usr/local/lib/docker/cli-plugins/docker-compose \
+  "https://github.com/docker/compose/releases/download/$COMPOSE_VERSION/docker-compose-linux-x86_64"
+echo "$COMPOSE_SHA256  /usr/local/lib/docker/cli-plugins/docker-compose" | sha256sum -c -
+chmod 755 /usr/local/lib/docker/cli-plugins/docker-compose
+
+# 2. Swap de 2 GB: margen para los picos del reranker en una t3.medium (4 GB).
+if [ ! -f /swapfile ]; then
+  fallocate -l 2G /swapfile
+  chmod 600 /swapfile
+  mkswap /swapfile
+  swapon /swapfile
+  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+
+# 3. Archivos del modo producción (los mismos del repo, en el commit que se aplicó).
+mkdir -p /opt/asistente/deploy
+cat > /opt/asistente/docker-compose.prod.yml <<'COMPOSE_EOF'
+${compose}
+COMPOSE_EOF
+cat > /opt/asistente/deploy/Caddyfile <<'CADDY_EOF'
+${caddyfile}
+CADDY_EOF
+
+# 4. arrancar.sh: arma .env.prod desde Parameter Store y levanta todo. Se puede volver a correr
+#    (sudo /opt/asistente/arrancar.sh) después de cambiar un secreto. "CAMBIAR" = sin cargar.
+cat > /opt/asistente/arrancar.sh <<'ARRANCAR_EOF'
+#!/bin/bash
+set -euo pipefail
+cd /opt/asistente
+umask 077
+{
+  echo "DOMINIO=${dominio}"
+  echo "TLS=${correo_tls}"
+  echo "PROXY_IP=0.0.0.0"
+  echo "IMAGEN_API=${imagen_api}"
+  echo "IMAGEN_WEB=${imagen_web}"
+  aws ssm get-parameters-by-path --region "${region}" --path "${prefijo_parametros}" \
+    --with-decryption --query 'Parameters[*].[Name,Value]' --output text |
+    while IFS=$'\t' read -r name value; do
+      [ "$value" = "CAMBIAR" ] && value=""
+      printf "%s='%s'\n" "$${name##*/}" "$value"
+    done
+} > .env.prod.nuevo
+# Los deploys (deploy.yml) cambian IMAGEN_*: si ya había un .env.prod, se conservan sus imágenes.
+if [ -f .env.prod ]; then
+  grep '^IMAGEN_' .env.prod > .imagenes || true
+  grep -v '^IMAGEN_' .env.prod.nuevo > .env.prod.tmp
+  cat .imagenes >> .env.prod.tmp
+  mv .env.prod.tmp .env.prod.nuevo
+fi
+mv .env.prod.nuevo .env.prod
+# 5. Imágenes fijadas por SHA desde GHCR (públicas), sin construir nada aquí.
+docker compose -f docker-compose.prod.yml --env-file .env.prod pull
+docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --no-build
+ARRANCAR_EOF
+chmod 700 /opt/asistente/arrancar.sh
+/opt/asistente/arrancar.sh

@@ -1,0 +1,113 @@
+name: Imágenes
+
+# Fase 11: cuando el CI termina en verde sobre un push a main, construye las imágenes de la API y
+# la web, las escanea con Trivy (reporta, no bloquea) y las publica en GitHub Container Registry
+# con dos tags: el SHA del commit (fijo, para desplegar de forma reproducible) y `latest`.
+#
+# Seguridad: permisos mínimos (leer el repo y escribir paquetes), sin secretos propios (el login
+# usa el GITHUB_TOKEN temporal del job) y las actions de terceros fijadas por SHA completo.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: imagenes
+  cancel-in-progress: false
+
+jobs:
+  imagenes:
+    # Solo si el CI pasó en un push (no en un PR) o si se lanza a mano.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
+    env:
+      # El commit exacto que pasó el CI (con workflow_run, github.sha sería el último de main).
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+          persist-credentials: false
+
+      - name: Nombres de las imágenes
+        run: |
+          owner="$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')"
+          echo "API=ghcr.io/${owner}/asistente-ia-api" >> "$GITHUB_ENV"
+          echo "WEB=ghcr.io/${owner}/asistente-ia-web" >> "$GITHUB_ENV"
+
+      - name: Construir
+        run: |
+          docker build --label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.revision=${SHA}" -t "$API:$SHA" -t "$API:latest" .
+          docker build --label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.revision=${SHA}" --build-arg API_URL=http://api:8000 \
+            -t "$WEB:$SHA" -t "$WEB:latest" web
+          docker image ls --format '{{.Repository}}:{{.Tag}} {{.Size}}' | grep asistente-ia \
+            | sed 's/^/- /' | (echo "### Tamaño de las imágenes"; cat) >> "$GITHUB_STEP_SUMMARY"
+
+      # Trivy: vulnerabilidades HIGH y CRITICAL de cada imagen. exit-code 0 = solo reporta.
+      - name: Trivy (API)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.API }}:${{ env.SHA }}
+          severity: HIGH,CRITICAL
+          format: table
+          output: trivy-api.txt
+          exit-code: "0"
+      - name: Trivy (web)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.WEB }}:${{ env.SHA }}
+          severity: HIGH,CRITICAL
+          format: table
+          output: trivy-web.txt
+          exit-code: "0"
+          skip-setup-trivy: true
+      # También revisa la configuración de Terraform, Docker y compose (malas prácticas).
+      - name: Trivy (configuración)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: config
+          scan-ref: .
+          severity: HIGH,CRITICAL
+          format: table
+          output: trivy-config.txt
+          exit-code: "0"
+          skip-setup-trivy: true
+      - name: Resumen de Trivy
+        if: always()
+        run: |
+          for f in trivy-api.txt trivy-web.txt trivy-config.txt; do
+            [ -f "$f" ] || continue
+            { echo "### $f"; echo '```'; head -c 60000 "$f"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trivy
+          path: trivy-*.txt
+
+      - name: Publicar en GHCR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
+          for image in "$API" "$WEB"; do
+            docker push "$image:$SHA"
+            docker push "$image:latest"
+          done
+          docker logout ghcr.io
+          { echo "### Publicadas"; echo "- \`$API:$SHA\`"; echo "- \`$WEB:$SHA\`"; } >> "$GITHUB_STEP_SUMMARY"

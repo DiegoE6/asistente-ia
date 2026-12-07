@@ -1,0 +1,6 @@
+# Copia a terraform.tfvars (fuera de git) y llena. Ver README.md.
+region           = "us-east-1"
+cidrs_permitidos = ["203.0.113.7/32"] # tu IP: curl -s https://checkip.amazonaws.com
+dominio          = "asistente.tudominio.com"
+correo_tls       = "tu@correo.com"
+image_tag        = "0000000000000000000000000000000000000000" # SHA completo publicado en GHCR

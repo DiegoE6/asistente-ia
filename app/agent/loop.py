@@ -32,7 +32,7 @@ from fastapi.sse import ServerSentEvent
 
 from app.agent.memory import Conversation, build_history
 from app.agent.tool_loop import AgentCita, Budget, CitationTracker, tool_loop
-from app.agent.tools import TOOLS, ToolContext, TurnState
+from app.agent.tools import TOOLS, Tool, ToolContext, TurnState
 from app.config import Settings
 from app.llm.context import context_block
 from app.llm.costs import Uso
@@ -72,6 +72,9 @@ class AgentTurn:
     source_path: Path
     message: str
     model: str
+    # Herramientas de este turno. None = todas (TOOLS). El modo automático de alarmas (fase 10)
+    # pasa la lista SIN crear_borrador_orden: ahí la orden la crea el código, no el modelo.
+    tools: list[Tool] | None = None
 
 
 # --------------------------------------------------------------- el ciclo
@@ -158,7 +161,7 @@ def _run(
         settings,
         model=turn.model,
         system=prompt.texto,
-        tools=TOOLS,
+        tools=turn.tools if turn.tools is not None else TOOLS,
         messages=messages,
         context=context,
         budget=budget,

@@ -57,3 +57,9 @@ def test_borrador_inexistente_404(agent_client):
 def test_resuelto_por_obligatorio(agent_client, draft):
     response = agent_client.post(f"/v1/ordenes-borrador/{draft.id}/confirmar", json={})
     assert response.status_code == 422
+
+
+def test_origen_por_defecto_es_el_agente(agent_client, draft):
+    (listed,) = agent_client.get("/v1/ordenes-borrador").json()
+    assert listed["origen"] == "agente"
+    assert listed["evento_id"] is None and listed["alarma"] is None

@@ -18,6 +18,8 @@ from app.config import Settings, get_settings
 from app.db import connect, get_db
 from app.graph.checkpoint import connect_checkpointer
 from app.graph.stream import GraphResources
+from app.integrations.deliveries import DeliveryRepository
+from app.integrations.events import EventRepository
 from app.manuals.repository import ManualRepository
 from app.rag.repository import FragmentRepository
 from app.sources.repository import SourceRepository
@@ -111,3 +113,20 @@ def get_graph_resources_factory() -> Callable[[], GraphResources]:
 GraphResourcesFactoryDep = Annotated[
     Callable[[], GraphResources], Depends(get_graph_resources_factory)
 ]
+
+
+# --------------------------------------------------------------- integraciones (fase 10)
+
+
+def get_event_repository(conn: Annotated[psycopg.Connection, Depends(get_db)]) -> EventRepository:
+    return EventRepository(conn)
+
+
+def get_delivery_repository(
+    conn: Annotated[psycopg.Connection, Depends(get_db)],
+) -> DeliveryRepository:
+    return DeliveryRepository(conn)
+
+
+EventRepoDep = Annotated[EventRepository, Depends(get_event_repository)]
+DeliveryRepoDep = Annotated[DeliveryRepository, Depends(get_delivery_repository)]

@@ -125,11 +125,51 @@ class Settings(BaseSettings):
     mcp_pagina_max_caracteres: int = 6000  # texto de una página de manual
     # Transporte HTTP opcional en /mcp de la API: sin token no se monta.
     mcp_token: SecretStr | None = None
+    # Fase 10: si la API exige keys, el proceso stdio manda esta en X-API-Key (permiso lectura).
+    mcp_api_key: SecretStr | None = None
 
-    @field_validator("anthropic_api_key", "mcp_token", mode="before")
+    # Integraciones (fase 10).
+    # Webhook entrante de alarmas: secreto compartido con el SCADA (HMAC-SHA256). Sin él, el
+    # endpoint responde 503: nunca se acepta un evento sin firma.
+    webhook_secreto_entrante: SecretStr | None = None
+    webhook_tolerancia_s: int = 300  # ventana del timestamp firmado (reenvíos)
+    webhook_max_bytes: int = 8192  # tamaño máximo del cuerpo
+    # Base de historial contra la que se validan y diagnostican las alarmas: vacío = ejemplo.
+    webhook_fuente_id: str = ""
+    # Anti-ruido: un borrador abierto del mismo equipo y alarma agrupa los eventos nuevos.
+    alarma_agrupar_horas: float = 4.0
+    alarma_presupuesto_usd: float = 0.02  # por evento
+    alarma_max_eventos_ia_dia: int = 50  # con diagnóstico de IA, por día (hora de la planta)
+    alarma_diagnostico_max_caracteres: int = 2000  # del texto del agente en la justificación
+    planta_zona_horaria: str = "America/Monterrey"
+    integraciones_sondeo_s: float = 30.0  # cada cuánto revisa el hilo si hay trabajo
+    # Webhook saliente: vacío = no se manda nada.
+    webhook_salida_url: str = ""
+    webhook_secreto_salida: SecretStr | None = None
+    webhook_salida_formato: Literal["json", "slack"] = "json"
+    webhook_salida_max_intentos: int = 5
+    webhook_salida_timeout_s: float = 5.0
+    # Liga a la bandeja que va en la notificación.
+    web_url: str = "http://localhost:3000"
+
+    # API keys y rate limiting (fase 10).
+    requiere_api_key: bool = False
+    limite_agente_por_min: float = 10.0
+    limite_agente_rafaga: int = 3
+    limite_webhooks_por_min: float = 60.0
+    limite_webhooks_rafaga: int = 10
+
+    @field_validator(
+        "anthropic_api_key",
+        "mcp_token",
+        "mcp_api_key",
+        "webhook_secreto_entrante",
+        "webhook_secreto_salida",
+        mode="before",
+    )
     @classmethod
     def empty_key_is_missing(cls, value: object) -> object:
-        """`ANTHROPIC_API_KEY=` o `MCP_TOKEN=` (vacías en .env) cuentan como no configuradas."""
+        """Una variable secreta vacía en .env (`ANTHROPIC_API_KEY=`) cuenta como no configurada."""
         if isinstance(value, str) and not value.strip():
             return None
         return value

@@ -7,7 +7,7 @@ y devuelve el `Message` (útil para citar fragmentos cuyo id no se conoce de ant
 
 import copy
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from typing import Any
 from uuid import UUID, uuid4
@@ -210,18 +210,38 @@ class FakeConversationRepository:
 class FakeDraftRepository:
     def __init__(self) -> None:
         self.items: dict[UUID, DraftOrder] = {}
+        # Fase 10: reloj reemplazable para probar la ventana del anti-ruido.
+        self.clock: Callable[[], datetime] = lambda: datetime.now(UTC)
 
     def create(self, **fields) -> DraftOrder:
         draft = DraftOrder(
             id=uuid4(),
             estado="borrador",
-            creado_en=datetime.now(UTC),
+            creado_en=self.clock(),
             resuelto_en=None,
             resuelto_por=None,
             **fields,
         )
         self.items[draft.id] = draft
         return draft
+
+    def find_open(self, equipo_codigo: str, codigo_alarma: str, hours: float):
+        since = self.clock() - timedelta(hours=hours)
+        matches = [
+            d
+            for d in self.items.values()
+            if d.estado == "borrador"
+            and d.equipo_codigo == equipo_codigo
+            and d.codigo_alarma == codigo_alarma
+            and d.creado_en > since
+        ]
+        return max(matches, key=lambda d: d.creado_en) if matches else None
+
+    def create_unless_open(self, hours: float, **fields):
+        existing = self.find_open(fields["equipo_codigo"], fields["codigo_alarma"], hours)
+        if existing is not None:
+            return existing, False
+        return self.create(**fields), True
 
     def create_resolved(self, *, id, estado, resuelto_por, comentario, **fields) -> DraftOrder:
         draft_id = UUID(str(id))

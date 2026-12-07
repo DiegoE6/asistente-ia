@@ -27,6 +27,8 @@ from app.dependencies import (
 )
 from app.examples import EXAMPLE_PLANT
 from app.graph.stream import GraphResources
+from app.integrations.access import get_key_lookup, get_rate_limiter
+from app.integrations.rate_limit import AllowAllRateLimiter
 from app.llm.client import get_llm_client
 from app.main import app
 from app.rag.embeddings import get_embedder_loader, get_reranker
@@ -93,6 +95,9 @@ def client(settings, source_repo, manual_repo, fragment_repo, embedder, reranker
     app.dependency_overrides[get_embedder_loader] = lambda: lambda: embedder
     app.dependency_overrides[get_reranker] = lambda: lambda: reranker
     app.dependency_overrides[get_llm_client] = lambda: llm
+    # Fase 10: sin Postgres para el rate limit ni las API keys (las pruebas de eso los cambian).
+    app.dependency_overrides[get_rate_limiter] = lambda: AllowAllRateLimiter()
+    app.dependency_overrides[get_key_lookup] = lambda: lambda _key: None
     yield TestClient(app)
     app.dependency_overrides.clear()
 

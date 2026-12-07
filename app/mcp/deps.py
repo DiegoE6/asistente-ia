@@ -55,19 +55,23 @@ class McpDeps:
 # ---------------------------------------------------------------- búsqueda
 
 
-def api_searcher(base_url: str, timeout_s: float = API_TIMEOUT_S) -> ManualSearcher:
+def api_searcher(
+    base_url: str, timeout_s: float = API_TIMEOUT_S, api_key: str | None = None
+) -> ManualSearcher:
     """Le pide la búsqueda a la API (`POST /v1/manuales/buscar`), que ya tiene el modelo de
     embeddings en memoria. Así cada proceso stdio pesa ~200 MB en vez de ~860 MB.
 
     urllib es de la biblioteca estándar: no hace falta otra dependencia para un POST.
+    Fase 10: si la API exige keys, manda `api_key` (MCP_API_KEY, permiso lectura).
     """
     url = base_url.rstrip("/") + "/v1/manuales/buscar"
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["X-API-Key"] = api_key
 
     def search(request: SearchRequest) -> SearchResult:
         body = request.model_dump_json(exclude_none=True).encode()
-        http_request = urllib.request.Request(
-            url, data=body, headers={"Content-Type": "application/json"}, method="POST"
-        )
+        http_request = urllib.request.Request(url, data=body, headers=headers, method="POST")
         try:
             with urllib.request.urlopen(http_request, timeout=timeout_s) as response:
                 return SearchResult.model_validate_json(response.read())
@@ -177,7 +181,10 @@ def default_deps(settings: Settings, *, in_process_search: bool = False) -> McpD
         settings=settings,
         search=local_searcher(settings)
         if in_process_search
-        else api_searcher(settings.mcp_api_url),
+        else api_searcher(
+            settings.mcp_api_url,
+            api_key=settings.mcp_api_key.get_secret_value() if settings.mcp_api_key else None,
+        ),
         manuals=postgres_manuals,
         active_source=configured_source(settings),
     )

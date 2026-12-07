@@ -97,7 +97,10 @@ class ConversationRepository:
 
     def summaries(self, limit: int, offset: int) -> list[dict[str, Any]]:
         """Conversaciones con al menos un mensaje, de la de actividad más reciente a la más
-        vieja: su base, su primer mensaje del usuario y cuándo fue el último mensaje."""
+        vieja: su base, su primer mensaje del usuario y cuándo fue el último mensaje.
+
+        Fase 10: sin los diagnósticos automáticos de alarmas (se abren desde la orden o el
+        evento, no desde la lista del chat)."""
         return self.conn.execute(
             "select c.id, c.fuente_id, f.nombre as fuente_nombre, c.prompt_version, c.creado_en,"
             "       ultimo.creado_en as actualizado_en, primero.contenido as primer_mensaje"
@@ -107,6 +110,7 @@ class ConversationRepository:
             "               order by m.orden desc limit 1) ultimo on true"
             " join lateral (select m.contenido from mensajes m where m.conversacion_id = c.id"
             "               and m.rol = 'user' order by m.orden limit 1) primero on true"
+            " where not exists (select 1 from eventos_alarma e where e.conversacion_id = c.id)"
             " order by ultimo.creado_en desc, c.id limit %s offset %s",
             (limit, offset),
         ).fetchall()

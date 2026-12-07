@@ -17,6 +17,7 @@ ENDPOINTS = (
     ("/v1/chat", "chat"),
     ("/v1/manuales/preguntar", "preguntar"),
     ("/v1/reportes", "reporte"),
+    ("/v1/webhooks/alarmas", "alarma"),  # fase 10: diagnóstico automático de una alarma
 )
 
 

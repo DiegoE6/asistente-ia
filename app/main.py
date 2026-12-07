@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager, nullcontext
 from uuid import uuid4
 
 import psycopg
-from fastapi import FastAPI, Request, Response
+from fastapi import Depends, FastAPI, Request, Response
 from opentelemetry import trace
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 
@@ -12,6 +12,9 @@ from app.config import get_settings
 from app.db import connect
 from app.examples import load_examples
 from app.graph.checkpoint import setup_checkpointer
+from app.integrations.access import check_access
+from app.integrations.events import EventRepository
+from app.integrations.worker import worker as integrations
 from app.manuals.repository import ManualRepository
 from app.mcp.http import mount_mcp
 from app.migrations import apply_migrations
@@ -26,13 +29,16 @@ from app.routers import (
     agent_v2,
     chat,
     drafts,
+    events,
     health,
     manuals,
     observability,
     reports,
     sources,
+    webhooks,
 )
 from app.sources.repository import SourceRepository
+from app.versioning import POLICY
 
 logger = logging.getLogger(__name__)
 
@@ -58,9 +64,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """
     configure_logging()
     settings = get_settings()
+    postgres_ok = False
     try:
         with connect() as conn:
             apply_migrations(conn)
+            # Fase 10: eventos que quedaron a medias por un apagado pasan a `error`.
+            interrupted = EventRepository(conn).mark_interrupted()
+            if interrupted:
+                logger.warning("%d evento(s) de alarma quedaron interrumpidos", interrupted)
+        postgres_ok = True
+        with connect() as conn:
             manuals_repo = ManualRepository(conn)
             load_examples(settings, SourceRepository(conn), manuals_repo)
         setup_checkpointer(settings.database_url)  # tablas del checkpointer de LangGraph
@@ -75,19 +88,31 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         logger.error("No se pudo preparar Postgres al arrancar: %s", exc)
     except Exception as exc:  # p. ej. sin internet para descargar el modelo la primera vez
         logger.error("No se pudo indexar los manuales al arrancar: %s", exc)
+    # Fase 10: hilo que procesa alarmas y manda notificaciones (necesita Postgres).
+    if postgres_ok:
+        integrations.start(settings)
+    if settings.webhook_salida_url and settings.webhook_secreto_salida is None:
+        logger.warning("WEBHOOK_SALIDA_URL sin WEBHOOK_SECRETO_SALIDA: no se mandan notificaciones")
     # Fase 9: si /mcp está montado, su administrador de sesiones corre mientras la API esté arriba.
     async with mcp_http() if mcp_http else nullcontext():
         yield
-    # Al apagar: se escriben las filas pendientes de la bitácora y se mandan las trazas.
+    # Al apagar: se detiene el hilo de integraciones, se escriben las filas pendientes de la
+    # bitácora y se mandan las trazas.
+    integrations.stop()
     bitacora.flush()
     shutdown_tracing()
 
 
 app = FastAPI(
     title="asistente-ia",
-    description="Copiloto de mantenimiento industrial: manuales de equipos e historial de planta.",
-    version="0.1.0",
+    description=(
+        "Copiloto de mantenimiento industrial: manuales de equipos e historial de planta.\n"
+        + POLICY
+    ),
+    version="0.10.0",
     lifespan=lifespan,
+    # Fase 10: API key con permisos y rate limit antes de cada endpoint (ver access.py).
+    dependencies=[Depends(check_access)],
 )
 
 setup_tracing(get_settings())
@@ -119,5 +144,7 @@ app.include_router(agent.router)
 app.include_router(drafts.router)
 app.include_router(agent_v2.router)
 app.include_router(observability.router)
+app.include_router(webhooks.router)
+app.include_router(events.router)
 # Fase 9: servidor MCP por HTTP en /mcp, solo si MCP_TOKEN tiene valor (ver app/mcp/http.py).
 mcp_http = mount_mcp(app, get_settings())

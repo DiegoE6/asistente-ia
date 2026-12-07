@@ -218,12 +218,42 @@ claude mcp add --transport http asistente-ia-http http://127.0.0.1:8000/mcp --he
 
 Pregunta: **"¿cuántas veces falló la EX-03 por E-214 y qué dice el manual?"**
 
-> Pega aquí el resultado: qué tools llamó Claude Code (con sus argumentos), la consulta SQL,
-> las páginas citadas y la respuesta final, resumida.
+Hecha por Diego el 7 de diciembre de 2026, en una conversación nueva de Claude Code (extensión de
+VS Code) con el servidor `asistente-ia` del `.mcp.json` aprobado y conectado (`/mcp` → ✓ Connected),
+la API local corriendo y la planta de ejemplo como base activa. Pregunta exacta: *"Usando el
+servidor MCP asistente-ia, ¿cuántas veces falló la EX-03 por E-214 y qué dice el manual?"*
 
+**Qué usó:** `consultar_historial` (conteo, horas de paro y fechas) y `buscar_manual` (HX-90,
+páginas 5, 6, 8 y 12). No usó Bash ni leyó la SQLite por fuera del servidor.
+
+**Consulta SQL que ejecutó:**
+
+```sql
+SELECT COUNT(*) AS veces, ROUND(SUM(horas_paro),1) AS horas_paro_total,
+       MIN(fecha_apertura) AS primera, MAX(fecha_apertura) AS ultima
+FROM ordenes_trabajo
+WHERE equipo = 'EX-03' AND codigo_alarma = 'E-214'
 ```
-(pendiente)
-```
+
+**Respuesta (resumida):**
+
+- **Historial:** 40 órdenes de la EX-03 por E-214, del 24/12/2024 al 06/11/2026, con **451.4 h de
+  paro** (~11.3 h por evento). En las 40 la causa registrada es desgaste del rodamiento 6316-C3
+  por lubricación insuficiente, y la solución, cambio de rodamiento, reengrase y revisión de
+  alineación.
+- **Manual HX-90:** LOTO antes de tocar el equipo. Causas probables de E-214 (p. 6) y orden de
+  revisión de la sección 6.3 (p. 8): vibración (alarma 7.1 / paro 11.0 mm/s RMS), temperatura
+  (normal < 80 °C, alarma 95 °C), grasa EP2 35 g cada 2,000 h, alineación ≤ 0.05 mm, cambio del
+  6316-C3 si la vibración sigue alta y prueba al 30 % durante 15 min. Rutinas preventivas (p. 5):
+  vibración mensual (< 4.5 mm/s), engrase cada 2,000 h y alineación trimestral.
+- **Lectura:** cita la p. 12 (las alarmas repetidas indican una causa raíz sin corregir) y
+  concluye que el problema está en el engrase preventivo o en la alineación, no en el rodamiento.
+- **Límite respetado:** aclara que el servidor MCP solo lee y que la orden de análisis de causa
+  raíz debe abrirse desde la app, donde una persona la aprueba.
+
+**Verificación** (hecha después contra los datos reales): 40 órdenes, 451.4 h y las fechas
+coinciden con `planta.sqlite`; los valores de las páginas 5, 6, 8 y 12 coinciden con el PDF del
+manual HX-90.
 
 ## Escrituras que agrega esta fase
 

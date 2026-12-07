@@ -82,12 +82,16 @@ app/
   graph/           grafo multi-agente (LangGraph): estado, router, sub-agentes, síntesis,
                    aprobación, revisión de salida y checkpointer
   mcp/             servidor MCP (stdio y HTTP opcional): mismas herramientas, solo lectura
+  integrations/    webhook de alarmas (firma HMAC, idempotencia), procesador en segundo plano
+                   (anti-ruido, diagnóstico, borrador creado por el código), webhook saliente
+                   con reintentos, API keys, rate limit GCRA y control de acceso global
   observability/   trace id por petición, trazas OpenTelemetry, bitácora de llamadas a Claude,
                    feedback y métricas
   prompts/         system prompts versionados (nombre_v1.md)
   routers/         endpoints, un archivo por tema
 web/               interfaz en Next.js (App Router, TypeScript, Tailwind): chat, órdenes,
-                   manuales, fuentes y métricas; habla con la API por rewrites /api/*
+                   eventos, manuales, fuentes y métricas; habla con la API por rewrites /api/*
+                   (proxy.ts agrega X-API-Key desde API_KEY del servidor)
 migrations/        SQL numerado (001_inicial.sql, ...)
 scripts/           generadores de datos de ejemplo y evaluaciones (uv run python -m scripts.<nombre>)
   evals/           runner de evals: casos, métricas, juez, gasto, reporte, comparar y verificar
@@ -117,14 +121,21 @@ uv run python -m app.mcp         # servidor MCP por stdio (lo lanzan Claude Code
 npx @modelcontextprotocol/inspector uv run python -m app.mcp   # probarlo a mano
 uv run python -m scripts.evals.run --objetivo v1 --modelo haiku   # evals (cuesta dinero)
 uv run python -m scripts.evals.verificar  # último reporte contra evals/umbrales.json
+uv run python -m scripts.receptor_webhook             # receptor del webhook saliente (:9000)
+uv run python -m scripts.simular_alarma --esperar     # alarma firmada E-214 en EX-03 (cuesta IA)
+uv run python -m scripts.simular_alarma --escenario todos   # firma, timestamp, payload, inyección
+uv run python -m scripts.api_keys crear --nombre X --permisos lectura,agente,admin
 ```
 
 ## Estado actual
 
-Fase 9 terminada (servidor MCP de solo lectura en `app/mcp/`: `uv run python -m app.mcp` por
-stdio, conectado a Claude Code con `.mcp.json`; tools `buscar_manual` (le pide la búsqueda a la
-API, sin cargar el modelo: ~170 MB por proceso), `describir_historial`, `consultar_historial`
-(mismas tres capas del SQL) y `listar_equipos`; resources de páginas de manual y catálogo de
-alarmas; prompt `diagnosticar_alarma`; datos en `<datos>` con tope de tamaño; HTTP opcional en
-`/mcp` solo con `MCP_TOKEN` y desde loopback; ver `docs/fase-9-mcp.md`). Fase 8: observabilidad
-y costo (`docs/fase-8-observabilidad.md`). Siguiente: fase 10 (integraciones).
+Fase 10 terminada (integraciones en `app/integrations/`: `POST /v1/webhooks/alarmas` con firma
+HMAC-SHA256 del cuerpo crudo, timestamp firmado con ventana de 5 min, payload estricto e
+idempotencia por `evento_id`; la tabla `eventos_alarma` es la cola y un hilo la procesa:
+anti-ruido con advisory lock, diagnóstico con el agente v1 sin `crear_borrador_orden`,
+$0.02 por evento y tope diario; el borrador lo crea el código con origen `alarma_automatica`.
+Webhook saliente firmado con backoff 1/2/4/8 min y dead letter. API keys hasheadas con
+permisos `lectura`/`agente`/`webhooks`/`admin` (la interfaz web necesita lectura, agente y
+admin), `REQUIERE_API_KEY=false` en local; rate limit GCRA en Postgres; página Eventos;
+ver `docs/fase-10-integraciones.md`). Fase 9: servidor MCP (`docs/fase-9-mcp.md`).
+Siguiente: fase 11 (deploy).

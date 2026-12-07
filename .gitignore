@@ -12,6 +12,7 @@ __pycache__/
 .env
 .env.*
 !.env.example
+!.env.prod.example
 
 # Archivos subidos por el usuario (los de data/ejemplo sí se suben)
 data/*
@@ -28,3 +29,13 @@ Thumbs.db
 
 # Resultados crudos y caché de las evals (los reportes en evals/reportes sí se suben)
 evals/resultados/
+
+# Respaldos de producción (fase 11): base y archivos subidos
+respaldos/
+
+# Terraform: estado y proveedores descargados (el .terraform.lock.hcl sí se sube)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example

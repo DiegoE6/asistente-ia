@@ -1,0 +1,171 @@
+# Modo producción (fase 11). Corre en una sola máquina, igual en tu PC que en un servidor:
+#
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+#
+# Guía completa (variables, primera vez, respaldos, rotación de secretos): docs/operacion.md.
+#
+# - Caddy es la única entrada (HTTPS). La API, la interfaz y Postgres no publican puertos.
+# - Dos redes: "borde" (caddy, web, api; con salida a internet para Anthropic y los modelos) y
+#   "datos" (api y db), marcada internal: Postgres no tiene salida ni es alcanzable desde
+#   caddy o web.
+# - Cada servicio recibe solo sus variables (${VAR} se toma de .env.prod); la interfaz nunca ve
+#   la key de Anthropic ni la contraseña de Postgres.
+# - Contenedores de solo lectura, sin capabilities de Linux y sin escalar privilegios (salvo
+#   Postgres, que necesita las suyas para arrancar).
+# - Imágenes: por defecto se construyen aquí. En un servidor se usan las de GHCR fijadas por SHA:
+#   IMAGEN_API=ghcr.io/diegoe6/asistente-ia-api:<sha> e IMAGEN_WEB=... (ver infra/terraform).
+
+name: asistente-prod
+
+x-endurecido: &endurecido
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "5" }
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: asistente
+      POSTGRES_DB: asistente
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?falta POSTGRES_PASSWORD en .env.prod}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [datos]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U asistente -d asistente"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    shm_size: 256m
+    security_opt: ["no-new-privileges:true"]
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 1g }
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+
+  api:
+    <<: *endurecido
+    image: ${IMAGEN_API:-asistente-ia-api:local}
+    build: .
+    environment:
+      DATABASE_URL: postgresql://asistente:${POSTGRES_PASSWORD}@db:5432/asistente
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-haiku-5-5}
+      LOG_FORMATO: json
+      # Fase 10 endurecida: toda petición a /v1 y /v2 necesita API key.
+      REQUIERE_API_KEY: "true"
+      # Topes de gasto (USD) y rate limit: los de la app, explícitos aquí.
+      AGENTE_PRESUPUESTO_USD: ${AGENTE_PRESUPUESTO_USD:-0.02}
+      GRAFO_PRESUPUESTO_USD: ${GRAFO_PRESUPUESTO_USD:-0.02}
+      ALARMA_PRESUPUESTO_USD: ${ALARMA_PRESUPUESTO_USD:-0.02}
+      ALARMA_MAX_EVENTOS_IA_DIA: ${ALARMA_MAX_EVENTOS_IA_DIA:-50}
+      LIMITE_AGENTE_POR_MIN: ${LIMITE_AGENTE_POR_MIN:-10}
+      LIMITE_AGENTE_RAFAGA: ${LIMITE_AGENTE_RAFAGA:-3}
+      # Webhooks (fase 10). Sin secreto entrante el endpoint de alarmas responde 503.
+      WEBHOOK_SECRETO_ENTRANTE: ${WEBHOOK_SECRETO_ENTRANTE:-}
+      WEBHOOK_SALIDA_URL: ${WEBHOOK_SALIDA_URL:-}
+      WEBHOOK_SECRETO_SALIDA: ${WEBHOOK_SECRETO_SALIDA:-}
+      WEB_URL: https://${DOMINIO:?falta DOMINIO en .env.prod}
+      # Trazas: vacío = no se exportan. Con el perfil obs: http://phoenix:6006
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+    volumes:
+      - datos:/app/data  # bases y manuales subidos (la primera vez se llena con los de ejemplo)
+      - modelos:/app/.cache/modelos  # modelos de embeddings: se descargan una vez (~1.4 GB)
+    tmpfs:
+      - /tmp:size=256m
+    networks: [borde, datos]
+    depends_on:
+      db:
+        condition: service_healthy
+    # Tiempo para el apagado ordenado: el hilo de alarmas espera hasta 20 s al evento en curso.
+    stop_grace_period: 30s
+    deploy:
+      resources:
+        limits: { cpus: "2.0", memory: 3g }
+
+  web:
+    <<: *endurecido
+    image: ${IMAGEN_WEB:-asistente-ia-web:local}
+    build:
+      context: ./web
+      args:
+        API_URL: http://api:8000
+    environment:
+      # Key de la interfaz (permisos lectura,agente,admin), del lado del servidor de Next: el
+      # navegador nunca la ve. Se crea con scripts.api_keys (ver docs/operacion.md).
+      API_KEY: ${WEB_API_KEY:-}
+    tmpfs:
+      - /tmp:size=64m
+      - /web/.next/cache:size=128m,uid=1000,gid=1000
+    networks: [borde]
+    depends_on:
+      api:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 512m }
+
+  caddy:
+    <<: *endurecido
+    image: caddy:2.11
+    cap_add: [NET_BIND_SERVICE]  # para escuchar en 80 y 443 dentro del contenedor
+    environment:
+      DOMINIO: ${DOMINIO}
+      TLS: ${TLS:-internal}
+      UI_USUARIO: ${UI_USUARIO:?falta UI_USUARIO en .env.prod}
+      UI_CLAVE_HASH: ${UI_CLAVE_HASH:?falta UI_CLAVE_HASH en .env.prod}
+    ports:
+      # 127.0.0.1 por defecto: en tu máquina nadie de la red llega. En un servidor, PROXY_IP=0.0.0.0.
+      - "${PROXY_IP:-127.0.0.1}:80:80"
+      - "${PROXY_IP:-127.0.0.1}:443:443"
+      - "${PROXY_IP:-127.0.0.1}:443:443/udp"  # HTTP/3
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data  # certificados y la CA local
+      - caddy_config:/config
+    tmpfs:
+      - /tmp:size=16m
+    networks: [borde]
+    depends_on:
+      - web
+    deploy:
+      resources:
+        limits: { cpus: "0.5", memory: 128m }
+
+  # Visor de trazas (opcional): --profile obs. Solo en 127.0.0.1 de la máquina.
+  phoenix:
+    profiles: ["obs"]
+    image: arizephoenix/phoenix:version-22.1.0
+    environment:
+      PHOENIX_WORKING_DIR: /mnt/data
+      PHOENIX_TELEMETRY_ENABLED: "false"
+      PHOENIX_ENABLE_AUTH: "false"
+    ports:
+      - "127.0.0.1:6006:6006"
+    volumes:
+      - phoenix:/mnt/data
+    networks: [borde]
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 1g }
+
+networks:
+  borde:
+  datos:
+    internal: true
+
+volumes:
+  pgdata:
+  datos:
+  modelos:
+  caddy_data:
+  caddy_config:
+  phoenix:

@@ -1,0 +1,82 @@
+# Proxy de producción (fase 11): la única entrada. HTTPS, candado de la interfaz, headers de
+# seguridad y logs JSON. La API y Postgres no publican puertos: solo se llega a ellos por aquí.
+#
+#   /v1/*, /v2/*          -> API (cada petición necesita X-API-Key; REQUIERE_API_KEY=true)
+#   /docs, /health, /mcp  -> 404 (no se exponen hacia afuera)
+#   todo lo demás         -> interfaz (Next), detrás de basic_auth
+{
+	# Sin API de administración en :2019 (nadie cambia la configuración en caliente).
+	admin off
+	# Logs propios de Caddy (arranque, certificados) en JSON.
+	log {
+		output stdout
+		format json
+	}
+}
+
+{$DOMINIO} {
+	# TLS=internal: certificado de la CA local de Caddy (pruebas en tu máquina). Con un dominio
+	# real se pone un correo (TLS=tu@correo.com) y Caddy saca uno de Let's Encrypt solo.
+	tls {$TLS}
+
+	# Access log en JSON. Incluye el header X-Trace-Id de la respuesta: con él se encuentra la
+	# misma petición en los logs de la API, la bitácora y Phoenix. Caddy ya oculta Authorization
+	# y Cookie; aquí se borran también la API key y la firma de los webhooks.
+	log {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				request>headers>X-Api-Key delete
+				request>headers>X-Firma delete
+			}
+		}
+	}
+
+	# Tamaño máximo de una subida (el backend acepta hasta 50 MB).
+	request_body {
+		max_size 55MB
+	}
+
+	# Sin compresión en lo que pasa a la API: el texto del agente llega por SSE token por token
+	# y un compresor lo juntaría en bloques.
+	@comprimible not path /api/* /v1/* /v2/*
+	encode @comprimible zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		Cross-Origin-Opener-Policy "same-origin"
+		# 'unsafe-inline' en scripts: Next mete scripts inline para hidratar la página. La versión
+		# estricta (nonce por petición) desactiva el prerender; ver docs/fase-11-produccion.md.
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
+		-Server
+		-X-Powered-By
+	}
+
+	@api path /v1/* /v2/*
+	handle @api {
+		# flush_interval -1: cada evento SSE se manda en cuanto llega.
+		reverse_proxy api:8000 {
+			flush_interval -1
+		}
+	}
+
+	@cerrado path /docs /docs/* /redoc /openapi.json /health /mcp /mcp/*
+	handle @cerrado {
+		respond 404
+	}
+
+	handle {
+		# Candado de la interfaz: usuario y hash bcrypt (caddy hash-password) desde .env.prod.
+		basic_auth {
+			{$UI_USUARIO} {$UI_CLAVE_HASH}
+		}
+		reverse_proxy web:3000 {
+			flush_interval -1
+		}
+	}
+}

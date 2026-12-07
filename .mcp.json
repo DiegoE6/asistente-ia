@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "asistente-ia": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "python", "-m", "app.mcp"],
+      "env": {}
+    }
+  }
+}

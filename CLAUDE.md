@@ -81,6 +81,7 @@ app/
   agent/           ciclo del agente, herramientas, SQL de solo lectura, memoria y borradores
   graph/           grafo multi-agente (LangGraph): estado, router, sub-agentes, síntesis,
                    aprobación, revisión de salida y checkpointer
+  mcp/             servidor MCP (stdio y HTTP opcional): mismas herramientas, solo lectura
   observability/   trace id por petición, trazas OpenTelemetry, bitácora de llamadas a Claude,
                    feedback y métricas
   prompts/         system prompts versionados (nombre_v1.md)
@@ -112,15 +113,18 @@ cd web && npm run lint && npm run typecheck && npm test && npm run build
 docker compose --profile web up --build   # API + interfaz en Docker
 docker compose --profile obs up -d phoenix # visor de trazas en http://localhost:6006
 uv run python -m scripts.retencion --simular   # retención de bitácora y checkpoints
+uv run python -m app.mcp         # servidor MCP por stdio (lo lanzan Claude Code/Desktop)
+npx @modelcontextprotocol/inspector uv run python -m app.mcp   # probarlo a mano
 uv run python -m scripts.evals.run --objetivo v1 --modelo haiku   # evals (cuesta dinero)
 uv run python -m scripts.evals.verificar  # último reporte contra evals/umbrales.json
 ```
 
 ## Estado actual
 
-Fase 8 terminada (observabilidad y costo: bitácora `bitacora_llm` con escritura en segundo
-plano, trace id en `X-Trace-Id`, trazas OpenTelemetry hacia Phoenix (perfil `obs`), prompt
-caching (−37 % costo en v1, −14 % en v2), routing a Sonnet medido y apagado (juez 3/7 → 6/7 a
-×13 de costo), reranker configurable y apagado, `buscar_manual` en inglés con código→modelo,
-feedback 👍/👎 y página Métricas, retención con `scripts/retencion.py`; ver
-`docs/fase-8-observabilidad.md`). Siguiente: fase 9 (servidor MCP).
+Fase 9 terminada (servidor MCP de solo lectura en `app/mcp/`: `uv run python -m app.mcp` por
+stdio, conectado a Claude Code con `.mcp.json`; tools `buscar_manual` (le pide la búsqueda a la
+API, sin cargar el modelo: ~170 MB por proceso), `describir_historial`, `consultar_historial`
+(mismas tres capas del SQL) y `listar_equipos`; resources de páginas de manual y catálogo de
+alarmas; prompt `diagnosticar_alarma`; datos en `<datos>` con tope de tamaño; HTTP opcional en
+`/mcp` solo con `MCP_TOKEN` y desde loopback; ver `docs/fase-9-mcp.md`). Fase 8: observabilidad
+y costo (`docs/fase-8-observabilidad.md`). Siguiente: fase 10 (integraciones).

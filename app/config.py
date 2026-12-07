@@ -117,10 +117,19 @@ class Settings(BaseSettings):
     reranker_max_tokens: int = 512
     reranker_lote: int = 32
 
-    @field_validator("anthropic_api_key", mode="before")
+    # Servidor MCP (fase 9). La base que consultan sus herramientas: vacío = planta de ejemplo.
+    mcp_fuente_id: str = ""
+    # El proceso stdio no carga el modelo de embeddings (~700 MB): le pide la búsqueda a la API.
+    mcp_api_url: str = "http://127.0.0.1:8000"
+    mcp_max_caracteres: int = 12000  # por respuesta (el cliente paga los tokens)
+    mcp_pagina_max_caracteres: int = 6000  # texto de una página de manual
+    # Transporte HTTP opcional en /mcp de la API: sin token no se monta.
+    mcp_token: SecretStr | None = None
+
+    @field_validator("anthropic_api_key", "mcp_token", mode="before")
     @classmethod
     def empty_key_is_missing(cls, value: object) -> object:
-        """`ANTHROPIC_API_KEY=` (vacía en .env) cuenta como clave no configurada."""
+        """`ANTHROPIC_API_KEY=` o `MCP_TOKEN=` (vacías en .env) cuentan como no configuradas."""
         if isinstance(value, str) and not value.strip():
             return None
         return value

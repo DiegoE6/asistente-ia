@@ -1,6 +1,6 @@
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
 from uuid import uuid4
 
 import psycopg
@@ -13,6 +13,7 @@ from app.db import connect
 from app.examples import load_examples
 from app.graph.checkpoint import setup_checkpointer
 from app.manuals.repository import ManualRepository
+from app.mcp.http import mount_mcp
 from app.migrations import apply_migrations
 from app.observability.bitacora import writer as bitacora
 from app.observability.context import end_request, start_request
@@ -74,7 +75,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         logger.error("No se pudo preparar Postgres al arrancar: %s", exc)
     except Exception as exc:  # p. ej. sin internet para descargar el modelo la primera vez
         logger.error("No se pudo indexar los manuales al arrancar: %s", exc)
-    yield
+    # Fase 9: si /mcp está montado, su administrador de sesiones corre mientras la API esté arriba.
+    async with mcp_http() if mcp_http else nullcontext():
+        yield
     # Al apagar: se escriben las filas pendientes de la bitácora y se mandan las trazas.
     bitacora.flush()
     shutdown_tracing()
@@ -116,3 +119,5 @@ app.include_router(agent.router)
 app.include_router(drafts.router)
 app.include_router(agent_v2.router)
 app.include_router(observability.router)
+# Fase 9: servidor MCP por HTTP en /mcp, solo si MCP_TOKEN tiene valor (ver app/mcp/http.py).
+mcp_http = mount_mcp(app, get_settings())

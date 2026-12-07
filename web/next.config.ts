@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // Imagen de Docker pequeña: solo el servidor y lo que usa.
   output: "standalone",
+  // Sin el header X-Powered-By: no anuncia qué servidor corre (fase 11).
+  poweredByHeader: false,
   // Sin gzip de Next: el compresor junta pedazos antes de mandarlos y el texto del agente (SSE)
   // llegaría de golpe en vez de token por token. Las páginas son pocas y livianas.
   compress: false,

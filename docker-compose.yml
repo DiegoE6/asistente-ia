@@ -40,6 +40,10 @@ services:
       context: ./web
       args:
         API_URL: http://api:8000
+    environment:
+      # Fase 10: key de la interfaz si la API exige keys (REQUIERE_API_KEY=true). Variable del
+      # servidor de Next (nunca NEXT_PUBLIC_): el navegador no la ve. Permisos lectura,agente,admin.
+      API_KEY: ${WEB_API_KEY:-}
     ports:
       - "3000:3000"
     depends_on:

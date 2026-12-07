@@ -93,6 +93,67 @@ export interface DraftOrder {
   resuelto_en: string | null;
   resuelto_por: string | null;
   comentario?: string | null;
+  /** Fase 10: quién la propuso. Las de alarma traen el evento de origen y sus lecturas. */
+  origen?: OrderOrigin;
+  evento_id?: string | null;
+  alarma?: AlarmInfo | null;
+}
+
+export type OrderOrigin = "agente" | "alarma_automatica";
+
+/** Lecturas del sensor que manda el sistema de la planta con la alarma. */
+export type Readings = Partial<Record<"vibracion_mm_s" | "temperatura_c" | "presion_bar" | "corriente_a", number>>;
+
+export interface AlarmInfo {
+  severidad: Severity;
+  ocurrio_en: string;
+  lecturas: Readings;
+  /** Cuántos eventos quedaron ligados a este borrador (anti-ruido). */
+  eventos: number;
+}
+
+export type Severity = "baja" | "media" | "alta";
+export type EventState = "recibido" | "procesando" | "borrador_creado" | "sin_accion" | "error";
+
+/** Evento de alarma recibido por el webhook (`GET /v1/eventos`). */
+export interface AlarmEvent {
+  id: string;
+  evento_id: string;
+  equipo_codigo: string;
+  codigo_alarma: string;
+  severidad: Severity;
+  ocurrio_en: string;
+  lecturas: Readings;
+  fuente_id: string | null;
+  estado: EventState;
+  motivo: string | null;
+  usa_ia: boolean;
+  borrador_id: string | null;
+  conversacion_id: string | null;
+  costo_usd: number;
+  trace_id: string | null;
+  recibido_en: string;
+  procesado_en: string | null;
+}
+
+export type DeliveryState = "pendiente" | "entregada" | "fallida";
+
+/** Notificación del webhook saliente (`GET /v1/entregas`). */
+export interface Delivery {
+  id: string;
+  borrador_id: string | null;
+  evento_id: string | null;
+  url: string;
+  formato: "json" | "slack";
+  payload: Record<string, unknown>;
+  estado: DeliveryState;
+  intentos: number;
+  max_intentos: number;
+  proximo_intento_en: string;
+  ultimo_codigo: number | null;
+  ultimo_error: string | null;
+  creado_en: string;
+  entregado_en: string | null;
 }
 
 /** Orden propuesta por el agente de órdenes de v2, pausada hasta que una persona decida. */

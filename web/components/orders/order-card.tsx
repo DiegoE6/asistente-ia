@@ -1,12 +1,12 @@
 "use client";
 
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Siren } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { DuotonePhoto } from "@/components/ui/photo";
-import { formatDateTime } from "@/lib/format";
-import { ORDER_STATE_LABELS, ORDER_TYPE_LABELS, photoForType, PRIORITY_LABELS } from "@/lib/labels";
-import type { OrderState, OrderType, Priority } from "@/lib/types";
+import { formatDateTime, formatReadings } from "@/lib/format";
+import { ORDER_STATE_LABELS, ORDER_TYPE_LABELS, photoForType, PRIORITY_LABELS, SEVERITY_LABELS } from "@/lib/labels";
+import type { AlarmInfo, OrderOrigin, OrderState, OrderType, Priority } from "@/lib/types";
 import { useEquipment } from "@/lib/use-equipment";
 
 export interface OrderLike {
@@ -24,6 +24,48 @@ export interface OrderLike {
   resuelto_en?: string | null;
   comentario?: string | null;
   advertencias?: string[];
+  origen?: OrderOrigin;
+  alarma?: AlarmInfo | null;
+}
+
+/** Fase 10: la orden la creó el sistema por una alarma del SCADA (no una persona en el chat). */
+export function AutoAlarmBadge() {
+  return (
+    <span className="inline-flex items-center gap-1 rounded border border-amber/60 bg-amber/10 px-1.5 py-px text-xs font-medium text-amber">
+      <Siren aria-hidden className="size-3.5" />
+      Alarma automática
+    </span>
+  );
+}
+
+function AlarmDetails({ alarma }: { alarma: AlarmInfo }) {
+  const readings = formatReadings(alarma.lecturas);
+  return (
+    <>
+      <dt className="text-text-2">Evento</dt>
+      <dd className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span>Severidad {SEVERITY_LABELS[alarma.severidad].toLowerCase()}</span>
+        <span className="font-mono text-xs text-muted">{formatDateTime(alarma.ocurrio_en)}</span>
+        {alarma.eventos > 1 && (
+          <span className="text-xs text-text-2" title="Alarmas iguales que se agruparon en esta orden (anti-ruido)">
+            · {alarma.eventos} eventos agrupados
+          </span>
+        )}
+      </dd>
+      {readings.length > 0 && (
+        <>
+          <dt className="text-text-2">Lecturas</dt>
+          <dd className="flex flex-wrap gap-1.5">
+            {readings.map(([label, value]) => (
+              <span key={label} className="plate">
+                {label} <span className="font-mono text-text">{value}</span>
+              </span>
+            ))}
+          </dd>
+        </>
+      )}
+    </>
+  );
 }
 
 const PRIORITY_TONE: Record<Priority, string> = {
@@ -43,19 +85,21 @@ export function OrderCard({
   title,
   children,
   className = "",
+  id,
 }: {
   order: OrderLike;
   accent: "amber" | "cyan";
   title: string;
   children?: ReactNode;
   className?: string;
+  id?: string;
 }) {
   const equipment = useEquipment(order.fuente_id, [order.equipo_codigo]);
   const place = equipment ? [equipment.linea, equipment.area].filter((v, i, all) => v && all.indexOf(v) === i) : [];
   const warnings = order.advertencias ?? [];
 
   return (
-    <article className={`panel relative overflow-hidden ${className}`} aria-label={`${title}: ${order.equipo_codigo}`}>
+    <article id={id} className={`panel relative overflow-hidden ${className}`} aria-label={`${title}: ${order.equipo_codigo}`}>
       <span aria-hidden className={`absolute inset-y-0 left-0 w-1 ${accent === "amber" ? "bg-amber" : "bg-cyan"}`} />
       <div className="flex gap-3 p-4 pl-5">
         <DuotonePhoto
@@ -67,6 +111,7 @@ export function OrderCard({
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <p className="text-xs font-medium text-text-2">{title}</p>
+            {order.origen === "alarma_automatica" && <AutoAlarmBadge />}
             {order.estado && (
               <span className="inline-flex items-center gap-1.5 text-xs text-text-2">
                 <span className="led" data-state={STATE_LED[order.estado]} aria-hidden />
@@ -99,10 +144,11 @@ export function OrderCard({
                 <dd className="font-mono text-cyan">{order.codigo_alarma}</dd>
               </>
             )}
+            {order.alarma && <AlarmDetails alarma={order.alarma} />}
             <dt className="text-text-2">Trabajo</dt>
             <dd>{order.descripcion}</dd>
-            <dt className="text-text-2">Por qué</dt>
-            <dd className="text-text-2">{order.justificacion}</dd>
+            <dt className="text-text-2">{order.origen === "alarma_automatica" ? "Diagnóstico" : "Por qué"}</dt>
+            <dd className="whitespace-pre-line text-text-2">{order.justificacion}</dd>
             {order.resuelto_por && (
               <>
                 <dt className="text-text-2">Resolvió</dt>

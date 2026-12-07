@@ -2,7 +2,7 @@
 
 import { ClipboardList, MessageSquare } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { Empty, ErrorNotice, Loading, PageHeader } from "@/components/ui/states";
 import { postStream, resumePath } from "@/lib/agent-stream";
@@ -23,6 +23,11 @@ async function resumeFromTray(conversationId: string, decision: Decision) {
   for await (const event of events) {
     if (event.event === "error") throw new ApiError(503, agentErrorText(event.data.codigo, event.data.mensaje));
   }
+}
+
+function orderSource(order: DraftOrder): string {
+  if (order.origen === "alarma_automatica") return "Creada por el sistema";
+  return order.conversacion_id ? "Del agente" : "Orden";
 }
 
 export function OrdersPage() {
@@ -62,9 +67,19 @@ export function OrdersPage() {
 
   const pendingCount = pending.data?.length ?? 0;
 
+  // La notificación del webhook saliente liga a /ordenes?borrador=<id>: se resalta esa orden.
+  const [highlight, setHighlight] = useState<string | null>(null);
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("borrador");
+    if (id) Promise.resolve().then(() => setHighlight(id));
+  }, []);
+  useEffect(() => {
+    if (highlight && orders.data) document.getElementById(`orden-${highlight}`)?.scrollIntoView({ block: "center" });
+  }, [highlight, orders.data]);
+
   return (
     <div className="mx-auto w-full max-w-5xl px-3 py-6 sm:px-5">
-      <PageHeader title="Órdenes de trabajo" description="Las órdenes que propone el agente no cuentan hasta que una persona las confirma." />
+      <PageHeader title="Órdenes de trabajo" description="Las órdenes que propone el agente o el sistema (por una alarma) no cuentan hasta que una persona las confirma." />
 
       <section aria-labelledby="pendientes" className="mb-8">
         <h2 id="pendientes" className="mb-3 flex items-center gap-2 text-lg font-semibold">
@@ -162,8 +177,16 @@ export function OrdersPage() {
               key={order.id}
               order={order}
               accent={order.estado === "borrador" ? "amber" : "cyan"}
-              title={`${order.conversacion_id ? "Del agente" : "Orden"} del ${formatDateTime(order.creado_en)}`}
+              title={`${orderSource(order)} del ${formatDateTime(order.creado_en)}`}
+              className={highlight === order.id ? "ring-2 ring-amber" : ""}
+              id={`orden-${order.id}`}
             >
+              {order.origen === "alarma_automatica" && order.conversacion_id && (
+                <Link href={`/?c=${order.conversacion_id}`} className="inline-flex items-center gap-1.5 text-sm text-cyan underline-offset-2 hover:underline">
+                  <MessageSquare aria-hidden className="size-3.5" />
+                  Ver el diagnóstico completo
+                </Link>
+              )}
               {order.estado === "borrador" && (
                 <ResolveForm
                   withComment={false}

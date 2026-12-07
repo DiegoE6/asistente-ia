@@ -18,6 +18,7 @@ const ENDPOINT_LABELS: Record<string, string> = {
   preguntar: "Preguntar al manual",
   reporte: "Reporte de falla",
   ocr: "OCR",
+  alarma: "Alarma automática",
   otro: "Otro",
 };
 

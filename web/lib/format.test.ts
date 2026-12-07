@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { citationNumber, linkCitations } from "./citations";
-import { formatBytes, formatCell, formatUsd } from "./format";
+import { formatBytes, formatCell, formatReadings, formatUntil, formatUsd } from "./format";
 import { photoForManual, photoForType } from "./labels";
 
 describe("linkCitations", () => {
@@ -40,5 +40,22 @@ describe("fotos", () => {
     expect(photoForType("Molino").src).toContain("banda");
     expect(photoForManual(null, "halverd-hx-90-extruder-manual.pdf").src).toContain("extrusora");
     expect(photoForManual(null, "otro.pdf").src).toContain("panel-control");
+  });
+});
+
+describe("lecturas y próximo intento", () => {
+  it("lecturas en orden fijo con unidad", () => {
+    expect(formatReadings({ temperatura_c: 92, vibracion_mm_s: 8.2 })).toEqual([
+      ["Vibración", "8.2 mm/s"],
+      ["Temperatura", "92 °C"],
+    ]);
+    expect(formatReadings({})).toEqual([]);
+  });
+
+  it("tiempo hasta el próximo intento", () => {
+    const now = new Date("2026-12-07T16:00:00Z");
+    expect(formatUntil("2026-12-07T16:00:30Z", now)).toBe("en 30 s");
+    expect(formatUntil("2026-12-07T16:03:10Z", now)).toBe("en 4 min");
+    expect(formatUntil("2026-12-07T15:59:00Z", now)).toBe("ya");
   });
 });

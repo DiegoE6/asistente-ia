@@ -73,3 +73,26 @@ export function formatCell(value: unknown): string {
 export function plural(n: number, one: string, many: string): string {
   return `${formatInt(n)} ${n === 1 ? one : many}`;
 }
+
+const READING_LABELS: Record<string, [string, string]> = {
+  vibracion_mm_s: ["Vibración", "mm/s"],
+  temperatura_c: ["Temperatura", "°C"],
+  presion_bar: ["Presión", "bar"],
+  corriente_a: ["Corriente", "A"],
+};
+
+/** Lecturas del sensor como etiquetas: [["Vibración", "8.2 mm/s"], ...] en orden fijo. */
+export function formatReadings(readings: Record<string, number | undefined>): [string, string][] {
+  return Object.entries(READING_LABELS)
+    .filter(([key]) => typeof readings[key] === "number")
+    .map(([key, [label, unit]]) => [label, `${(readings[key] as number).toLocaleString(LOCALE, { maximumFractionDigits: 2 })} ${unit}`]);
+}
+
+/** "en 3 min", "en 45 s", "ya" para el próximo intento de una entrega. */
+export function formatUntil(iso: string, now: Date = new Date()): string {
+  const seconds = Math.round((new Date(iso).getTime() - now.getTime()) / 1000);
+  if (Number.isNaN(seconds)) return "";
+  if (seconds <= 0) return "ya";
+  if (seconds < 60) return `en ${seconds} s`;
+  return `en ${Math.ceil(seconds / 60)} min`;
+}

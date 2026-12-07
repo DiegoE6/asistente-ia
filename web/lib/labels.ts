@@ -82,6 +82,15 @@ export function toolLabel(name: string): string {
 export const PRIORITY_LABELS = { baja: "Baja", media: "Media", alta: "Alta", critica: "Crítica" } as const;
 export const ORDER_TYPE_LABELS = { correctiva: "Correctiva", preventiva: "Preventiva", predictiva: "Predictiva" } as const;
 export const ORDER_STATE_LABELS = { borrador: "Borrador", confirmada: "Confirmada", descartada: "Descartada" } as const;
+export const SEVERITY_LABELS = { baja: "Baja", media: "Media", alta: "Alta" } as const;
+export const EVENT_STATE_LABELS = {
+  recibido: "Recibido",
+  procesando: "Procesando",
+  borrador_creado: "Borrador creado",
+  sin_accion: "Sin acción",
+  error: "Error",
+} as const;
+export const DELIVERY_STATE_LABELS = { pendiente: "Pendiente", entregada: "Entregada", fallida: "Fallida" } as const;
 
 /** Mensaje claro para los errores del agente que llegan en el stream. */
 export function agentErrorText(code: string, message: string): string {

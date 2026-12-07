@@ -20,6 +20,7 @@ from app.mcp.http import mount_mcp
 from app.migrations import apply_migrations
 from app.observability.bitacora import writer as bitacora
 from app.observability.context import end_request, start_request
+from app.observability.logs import configure_logging
 from app.observability.tracing import setup_tracing, shutdown_tracing, trace_id_of
 from app.rag.embeddings import load_embedder
 from app.rag.indexing import index_pending
@@ -43,17 +44,6 @@ from app.versioning import POLICY
 logger = logging.getLogger(__name__)
 
 
-def configure_logging() -> None:
-    """Muestra en consola los logs INFO de la app (`app.*`): migraciones, avance del indexado,
-    costo de cada llamada a Claude. Sin esto Python solo muestra WARNING en adelante."""
-    app_logger = logging.getLogger("app")
-    if not app_logger.handlers:
-        handler = logging.StreamHandler()
-        handler.setFormatter(logging.Formatter("%(levelname)-9s %(name)s: %(message)s"))
-        app_logger.addHandler(handler)
-    app_logger.setLevel(logging.INFO)
-
-
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Lo que va antes del `yield` corre una vez al arrancar la app; lo de después, al apagarla.
@@ -62,8 +52,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     los manuales que falten (síncrono: la primera vez descarga el modelo de embeddings).
     Si Postgres no responde, la app arranca igual y `/health` lo reporta como "degradado".
     """
-    configure_logging()
     settings = get_settings()
+    configure_logging(settings.log_formato)
     postgres_ok = False
     try:
         with connect() as conn:
@@ -109,7 +99,7 @@ app = FastAPI(
         "Copiloto de mantenimiento industrial: manuales de equipos e historial de planta.\n"
         + POLICY
     ),
-    version="0.10.0",
+    version="0.11.0",
     lifespan=lifespan,
     # Fase 10: API key con permisos y rate limit antes de cada endpoint (ver access.py).
     dependencies=[Depends(check_access)],

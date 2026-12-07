@@ -107,6 +107,8 @@ class Settings(BaseSettings):
     # perfil obs: http://localhost:6006 (Phoenix recibe OTLP por HTTP en /v1/traces).
     otel_exporter_otlp_endpoint: str = ""
     otel_service_name: str = "asistente-ia"
+    # Fase 11: "texto" (legible, en local) o "json" (una línea JSON con trace_id, en producción).
+    log_formato: Literal["texto", "json"] = "texto"
     # Routing en v1 (apagado hasta medir): si un turno usa manual e historial, las iteraciones
     # que faltan (incluida la respuesta final) van con routing_modelo.
     routing_mixtas: bool = False
@@ -143,6 +145,9 @@ class Settings(BaseSettings):
     alarma_diagnostico_max_caracteres: int = 2000  # del texto del agente en la justificación
     planta_zona_horaria: str = "America/Monterrey"
     integraciones_sondeo_s: float = 30.0  # cada cuánto revisa el hilo si hay trabajo
+    # Fase 11: al apagar, cuánto se espera al evento que se está diagnosticando. Si no termina,
+    # al arrancar de nuevo queda en `error` (mark_interrupted). Menor que el stop_grace_period.
+    integraciones_apagado_s: float = 20.0
     # Webhook saliente: vacío = no se manda nada.
     webhook_salida_url: str = ""
     webhook_secreto_salida: SecretStr | None = None

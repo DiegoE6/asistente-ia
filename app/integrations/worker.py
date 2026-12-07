@@ -9,6 +9,9 @@ reintentos programados del webhook saliente).
 Cada evento corre en su propio contexto de petición (`start_request`) y con su propio span de
 OpenTelemetry: así las llamadas a Claude quedan en la bitácora con endpoint `alarma` y un
 trace id, igual que una pregunta del chat.
+
+Apagado ordenado (fase 11): al detenerse ya no toma eventos nuevos (quedan en `recibido` para el
+próximo arranque) y espera hasta INTEGRACIONES_APAGADO_S al que está procesando.
 """
 
 import logging
@@ -57,9 +60,13 @@ def run_once(
     settings: Settings,
     diagnose: Diagnoser | None,
     now: Callable[[], datetime] = utcnow,
+    stop: threading.Event | None = None,
 ) -> tuple[int, int]:
     """Procesa todos los eventos pendientes y las entregas vencidas. Devuelve cuántos de cada
-    uno. Una conexión en autocommit: cada cambio de estado queda guardado al momento."""
+    uno. Una conexión en autocommit: cada cambio de estado queda guardado al momento.
+
+    Si `stop` se activa (la app se está apagando), no toma más eventos ni manda entregas."""
+    stopping = stop.is_set if stop is not None else (lambda: False)
     events_done = 0
     with connect(settings.database_url, autocommit=True) as conn:
         deps = ProcessorDeps(
@@ -70,7 +77,7 @@ def run_once(
             sources=SourceRepository(conn),
             diagnose=diagnose,
         )
-        while (event := deps.events.claim_next()) is not None:
+        while not stopping() and (event := deps.events.claim_next()) is not None:
             with tracer().start_as_current_span("alarma") as span:
                 span.set_attribute("alarma.evento_id", event.evento_id)
                 span.set_attribute("alarma.equipo", event.equipo_codigo)
@@ -90,7 +97,7 @@ def run_once(
                 final.costo_usd,
             )
             events_done += 1
-        deliveries_done = process_due(deps.deliveries, settings, now)
+        deliveries_done = 0 if stopping() else process_due(deps.deliveries, settings, now)
     return events_done, deliveries_done
 
 
@@ -99,13 +106,16 @@ class IntegrationWorker:
         self._wake = threading.Event()
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
+        self._timeout_s = 20.0
 
     def start(self, settings: Settings | None = None) -> None:
         if self._thread is not None and self._thread.is_alive():
             return
         self._stop.clear()
+        settings = settings or get_settings()
+        self._timeout_s = settings.integraciones_apagado_s
         self._thread = threading.Thread(
-            target=self._run, args=(settings or get_settings(),), name="integraciones", daemon=True
+            target=self._run, args=(settings,), name="integraciones", daemon=True
         )
         self._thread.start()
 
@@ -113,11 +123,16 @@ class IntegrationWorker:
         """Avisa que hay trabajo (un webhook nuevo o un reintento manual)."""
         self._wake.set()
 
-    def stop(self, timeout_s: float = 5.0) -> None:
+    def stop(self, timeout_s: float | None = None) -> None:
+        """Pide que se detenga y espera al evento en curso (hasta INTEGRACIONES_APAGADO_S)."""
         self._stop.set()
         self._wake.set()
         if self._thread is not None:
-            self._thread.join(timeout_s)
+            self._thread.join(self._timeout_s if timeout_s is None else timeout_s)
+            if self._thread.is_alive():
+                logger.warning("El hilo de integraciones no terminó a tiempo al apagar")
+            else:
+                logger.info("Hilo de integraciones detenido")
             self._thread = None
 
     def _run(self, settings: Settings) -> None:
@@ -129,7 +144,7 @@ class IntegrationWorker:
                 if not diagnose_ready:  # se crea una vez (el cliente de Claude se reutiliza)
                     diagnose = default_diagnoser(settings)
                     diagnose_ready = True
-                run_once(settings, diagnose)
+                run_once(settings, diagnose, stop=self._stop)
             except Exception as exc:  # Postgres caído, etc.: se registra y se reintenta luego
                 logger.error("El hilo de integraciones falló en esta vuelta: %s", exc)
             self._wake.wait(settings.integraciones_sondeo_s)

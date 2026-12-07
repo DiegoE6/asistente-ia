@@ -10,6 +10,9 @@
   `checkpoint_blobs` y `checkpoint_writes` del hilo). Un hilo con una orden esperando
   aprobación NO se borra: la persona todavía puede aprobarla o rechazarla.
 
+- `limites_tasa` (fase 10): claves de rate limit cuyo TAT venció hace más de un día (un cliente
+  que no ha vuelto). Borrarlas no cambia nada: una clave sin fila empieza con la cubeta llena.
+
 Los mensajes de la conversación (`mensajes`) se quedan: son el historial que ve el usuario.
 Nunca toca la base de la planta.
 """
@@ -27,6 +30,7 @@ from app.graph.stream import compile_graph, pending_interrupt, thread_config
 logger = logging.getLogger(__name__)
 
 OLD_LOG_SQL = "from bitacora_llm where creado_en < now() - make_interval(days => %s)"
+OLD_LIMITS_SQL = "from limites_tasa where tat < now() - interval '1 day'"
 
 # El timestamp de cada checkpoint vive dentro del JSON (`ts`); la biblioteca no tiene columna.
 OLD_THREADS_SQL = """
@@ -43,6 +47,15 @@ def purge_log(url: str, days: int, simulate: bool) -> int:
         if simulate:
             return conn.execute(f"select count(*) as n {OLD_LOG_SQL}", (days,)).fetchone()["n"]
         deleted = conn.execute(f"delete {OLD_LOG_SQL}", (days,)).rowcount
+        conn.commit()
+        return deleted
+
+
+def purge_rate_limits(url: str, simulate: bool) -> int:
+    with connect(url) as conn:
+        if simulate:
+            return conn.execute(f"select count(*) as n {OLD_LIMITS_SQL}").fetchone()["n"]
+        deleted = conn.execute(f"delete {OLD_LIMITS_SQL}").rowcount
         conn.commit()
         return deleted
 
@@ -74,6 +87,8 @@ def main() -> None:
     verb = "se borrarían" if args.simular else "borradas"
     rows = purge_log(settings.database_url, settings.retencion_bitacora_dias, args.simular)
     print(f"bitacora_llm: {rows} filas {verb} (más de {settings.retencion_bitacora_dias} días)")
+    limits = purge_rate_limits(settings.database_url, args.simular)
+    print(f"limites_tasa: {limits} claves {verb} (vencidas hace más de un día)")
     purged, kept = purge_checkpoints(
         settings.database_url, settings.retencion_checkpoints_dias, args.simular
     )

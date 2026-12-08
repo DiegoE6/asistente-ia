@@ -28,3 +28,4 @@ No hay PRs que aprobar. El CI de GitHub corre en cada push (pestaña **Actions**
 | 10 | [fase-10-integraciones.md](fase-10-integraciones.md) | ✅ Terminada |
 | 11 | [fase-11-produccion.md](fase-11-produccion.md) | ✅ Terminada |
 | 12 | [fase-12-mantenimiento-predictivo.md](fase-12-mantenimiento-predictivo.md) | ✅ Terminada |
+| 13 | [fase-13-portafolio.md](fase-13-portafolio.md) | Pendiente |

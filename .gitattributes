@@ -5,6 +5,7 @@
 *.db binary
 *.xlsx binary
 *.png binary
+*.joblib binary
 
 # Fase 11: archivos que se ejecutan o leen en Linux (user_data, Caddy) siempre con LF.
 *.sh text eol=lf

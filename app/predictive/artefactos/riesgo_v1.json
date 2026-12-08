@@ -1,0 +1,275 @@
+{
+  "version": "riesgo_v1",
+  "modelo": "gradient_boosting",
+  "variables": [
+    "vibracion_mm_s_media7",
+    "vibracion_mm_s_media30",
+    "vibracion_mm_s_desv7",
+    "vibracion_mm_s_pend7",
+    "vibracion_mm_s_razon",
+    "vibracion_mm_s_z",
+    "temperatura_c_media7",
+    "temperatura_c_media30",
+    "temperatura_c_desv7",
+    "temperatura_c_pend7",
+    "temperatura_c_razon",
+    "temperatura_c_z",
+    "corriente_a_media7",
+    "corriente_a_media30",
+    "corriente_a_desv7",
+    "corriente_a_pend7",
+    "corriente_a_razon",
+    "corriente_a_z",
+    "presion_bar_media7",
+    "presion_bar_media30",
+    "presion_bar_desv7",
+    "presion_bar_pend7",
+    "presion_bar_razon",
+    "presion_bar_z",
+    "horas_media7",
+    "dias_desde_correctiva",
+    "dias_desde_preventiva",
+    "correctivas_90d",
+    "edad_anios",
+    "criticidad",
+    "tipo_Banda transportadora",
+    "tipo_Chiller",
+    "tipo_Compresor",
+    "tipo_Extrusora",
+    "tipo_Inyectora",
+    "tipo_Molino",
+    "tipo_Secador",
+    "tipo_Torre de enfriamiento"
+  ],
+  "horizonte_dias": 14,
+  "datos": {
+    "base": "data/ejemplo/planta.sqlite",
+    "lecturas_sha256": "3a220c9c5e3892aec3197fdf89fac6e22ea06c7e8ffc6795ec893701eb7ce792",
+    "primer_dia": "2024-12-01",
+    "ultimo_dia": "2026-11-30",
+    "simulados": true
+  },
+  "division": {
+    "entrenamiento": {
+      "desde": "2024-12-30",
+      "hasta": "2026-03-31",
+      "filas": 6636,
+      "positivos": 1840,
+      "tasa_positivos": 0.277,
+      "fallas": 169
+    },
+    "validacion": {
+      "desde": "2026-04-15",
+      "hasta": "2026-07-31",
+      "filas": 1571,
+      "positivos": 449,
+      "tasa_positivos": 0.286,
+      "fallas": 46
+    },
+    "prueba": {
+      "desde": "2026-08-15",
+      "hasta": "2026-11-16",
+      "filas": 1362,
+      "positivos": 342,
+      "tasa_positivos": 0.251,
+      "fallas": 40
+    }
+  },
+  "seleccion_pr_auc_validacion": {
+    "regresion_logistica": 0.567,
+    "gradient_boosting": 0.641
+  },
+  "niveles": {
+    "medio": {
+      "umbral": 0.2036,
+      "precision_validacion": 0.405,
+      "recall_validacion": 0.802
+    },
+    "alto": {
+      "umbral": 0.4112,
+      "precision_validacion": 0.601,
+      "recall_validacion": 0.492
+    }
+  },
+  "prueba": {
+    "gradient_boosting (calibrado, elegido)": {
+      "pr_auc": {
+        "valor": 0.432,
+        "ic95": [
+          0.363,
+          0.501
+        ]
+      },
+      "roc_auc": 0.621,
+      "precision_at_3": {
+        "valor": 0.426,
+        "ic95": [
+          0.337,
+          0.512
+        ]
+      },
+      "umbral": 0.2036,
+      "precision": 0.344,
+      "recall": 0.503,
+      "brier": 0.1802
+    },
+    "regresion_logistica (sin calibrar)": {
+      "pr_auc": {
+        "valor": 0.386,
+        "ic95": [
+          0.34,
+          0.439
+        ]
+      },
+      "roc_auc": 0.585,
+      "precision_at_3": {
+        "valor": 0.379,
+        "ic95": [
+          0.337,
+          0.439
+        ]
+      },
+      "umbral": 0.4559,
+      "precision": 0.284,
+      "recall": 0.567,
+      "brier": 0.2402
+    },
+    "línea base: regla_vibracion": {
+      "pr_auc": {
+        "valor": 0.293,
+        "ic95": [
+          0.24,
+          0.377
+        ]
+      },
+      "roc_auc": 0.499,
+      "precision_at_3": {
+        "valor": 0.291,
+        "ic95": [
+          0.201,
+          0.394
+        ]
+      },
+      "umbral": -0.0318,
+      "precision": 0.247,
+      "recall": 0.728,
+      "brier": null
+    },
+    "línea base: dias_desde_correctiva": {
+      "pr_auc": {
+        "valor": 0.306,
+        "ic95": [
+          0.245,
+          0.379
+        ]
+      },
+      "roc_auc": 0.579,
+      "precision_at_3": {
+        "valor": 0.344,
+        "ic95": [
+          0.233,
+          0.452
+        ]
+      },
+      "umbral": -87.0,
+      "precision": 0.252,
+      "recall": 0.883,
+      "brier": null
+    },
+    "línea base: correctivas_90d": {
+      "pr_auc": {
+        "valor": 0.315,
+        "ic95": [
+          0.263,
+          0.392
+        ]
+      },
+      "roc_auc": 0.567,
+      "precision_at_3": {
+        "valor": 0.362,
+        "ic95": [
+          0.259,
+          0.466
+        ]
+      },
+      "umbral": 1.0,
+      "precision": 0.251,
+      "recall": 0.886,
+      "brier": null
+    }
+  },
+  "prueba_nivel_alto": {
+    "precision": 0.679,
+    "recall": 0.278
+  },
+  "brier_referencia_constante": 0.1887,
+  "importancia_permutacion": [
+    {
+      "variable": "temperatura_c_media7",
+      "media": 0.0693,
+      "desv": 0.0061
+    },
+    {
+      "variable": "temperatura_c_media30",
+      "media": 0.0534,
+      "desv": 0.0072
+    },
+    {
+      "variable": "dias_desde_correctiva",
+      "media": 0.0435,
+      "desv": 0.0065
+    },
+    {
+      "variable": "presion_bar_pend7",
+      "media": 0.0287,
+      "desv": 0.0022
+    },
+    {
+      "variable": "temperatura_c_pend7",
+      "media": 0.0284,
+      "desv": 0.0032
+    },
+    {
+      "variable": "vibracion_mm_s_media7",
+      "media": 0.0246,
+      "desv": 0.0032
+    },
+    {
+      "variable": "presion_bar_media30",
+      "media": 0.0245,
+      "desv": 0.0079
+    },
+    {
+      "variable": "presion_bar_z",
+      "media": 0.0222,
+      "desv": 0.0023
+    },
+    {
+      "variable": "dias_desde_preventiva",
+      "media": 0.0152,
+      "desv": 0.0051
+    },
+    {
+      "variable": "edad_anios",
+      "media": 0.014,
+      "desv": 0.002
+    },
+    {
+      "variable": "vibracion_mm_s_desv7",
+      "media": 0.0138,
+      "desv": 0.0039
+    },
+    {
+      "variable": "correctivas_90d",
+      "media": 0.0131,
+      "desv": 0.004
+    }
+  ],
+  "bootstrap": {
+    "bloque": "semana",
+    "remuestreos": 1000,
+    "semilla": 0
+  },
+  "sha256": "ccc063cfc44715dc43c10b44f996b31a5a75aa7e6fedae1104b5eb435f9bc72d",
+  "sklearn_version": "1.9.1"
+}

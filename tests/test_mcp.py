@@ -141,6 +141,7 @@ async def test_lista_tools_resources_y_prompt(server):
         "describir_historial",
         "consultar_historial",
         "listar_equipos",
+        "riesgo_de_falla",
     }
     assert all(t.annotations.read_only_hint for t in tools.values())
     assert "crear_borrador_orden" not in tools  # nada que escriba
@@ -269,6 +270,25 @@ async def test_listar_equipos_sin_tabla_equipos(deps, tmp_path, settings):
         result = await client.call_tool("listar_equipos", {})
     assert result.is_error
     assert "no tiene una tabla `equipos`" in text_of(result)
+
+
+@pytest.mark.anyio
+async def test_riesgo_de_falla_con_fuente_y_aviso(deps, plant):
+    shutil.copy("data/ejemplo/planta.sqlite", plant)  # la del repo trae lecturas_sensores
+    async with Client(build_server(deps)) as client:
+        ranking = text_of(await client.call_tool("riesgo_de_falla", {}))
+        one = text_of(await client.call_tool("riesgo_de_falla", {"equipo": "EX-03"}))
+    assert "Fuente: modelo riesgo_v1, fecha de corte 2026-11-30" in ranking
+    assert '<datos origen="riesgo">' in ranking and "no una certeza" in ranking
+    assert "EX-03" in one and "Lugar " in one
+
+
+@pytest.mark.anyio
+async def test_riesgo_de_falla_sin_sensores_da_error_claro(server):
+    async with Client(server) as client:
+        result = await client.call_tool("riesgo_de_falla", {})
+    assert result.is_error
+    assert "lecturas de sensores" in text_of(result)
 
 
 @pytest.mark.anyio

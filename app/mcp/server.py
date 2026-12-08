@@ -21,7 +21,7 @@ from mcp.server.mcpserver.exceptions import ResourceError, ToolError
 from mcp_types import ToolAnnotations
 
 from app.agent.sql_guard import SqlRejected, open_guarded, run_select
-from app.agent.tools import history
+from app.agent.tools import history, risk
 from app.agent.tools.base import Tool, ToolContext, ToolOutcome, TurnState
 from app.agent.tools.manual import SearchManualInput, equipment_model
 from app.manuals.repository import Manual
@@ -44,6 +44,8 @@ planta (órdenes de trabajo, fallas, alarmas, refacciones, técnicos).
 - Para qué dice el fabricante usa buscar_manual (consulta en inglés) y cita manual y página.
 - Para cuántas veces, cuándo o cuánto usa describir_historial y luego consultar_historial;
   muestra la consulta SQL que usaste como fuente.
+- Para qué equipo revisar primero usa riesgo_de_falla: es una estimación de un modelo con
+  datos simulados (no una certeza); di la versión del modelo y la fecha de corte.
 - Ante una falla o alarma, lo primero es la seguridad: bloqueo y etiquetado (LOTO) antes de
   intervenir el equipo.
 - Este servidor no crea ni modifica órdenes de trabajo; eso se hace en la app con aprobación
@@ -196,6 +198,24 @@ def build_server(deps: McpDeps) -> MCPServer:
         cuándo, cuánto tiempo, qué se cambió. Las fechas son texto ISO ('2026-03-14 10:32:05').
         Cualquier escritura, PRAGMA o ATTACH se rechaza."""
         return call(history.QUERY_TOOL, {"sql": sql, "proposito": proposito}, render_query)
+
+    def render_risk(outcome: ToolOutcome) -> str:
+        data = next((d for kind, d in outcome.events if kind == "riesgo"), {})
+        source = (
+            f"Fuente: modelo {data.get('version')}, fecha de corte {data.get('fecha_corte')}. "
+            "Es una estimación con datos simulados, no una certeza: preséntala así.\n\n"
+        )
+        return source + wrap_data("riesgo", str(outcome.content), max_chars - len(source) - 200)
+
+    @mcp.tool(name="riesgo_de_falla", annotations=READ_ONLY, structured_output=False)
+    def riesgo_de_falla(
+        equipo: Annotated[str | None, risk.RiskInput.model_fields["equipo"]] = None,
+    ) -> str:
+        """Estimación del modelo predictivo: probabilidad de que un equipo tenga una falla
+        (orden correctiva) en los próximos 14 días, con nivel bajo/medio/alto y factores. Sin
+        `equipo`, el ranking de la planta; con `equipo` (p. ej. EX-03), su detalle. Solo para la
+        planta de ejemplo; datos simulados."""
+        return call(risk.TOOL, {"equipo": equipo}, render_risk)
 
     def run_list_equipment(_params: history.DescribeInput, ctx: ToolContext) -> ToolOutcome:
         try:

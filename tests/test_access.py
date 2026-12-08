@@ -40,6 +40,7 @@ def test_formato_y_hash_de_la_key():
         ("POST", "/mcp", None),
         ("GET", "/v1/ordenes-borrador", "lectura"),
         ("GET", "/v1/eventos", "lectura"),
+        ("GET", "/v1/riesgo", "lectura"),
         ("POST", "/v1/manuales/buscar", "lectura"),
         ("POST", "/v1/agente", "agente"),
         ("POST", "/v2/agente", "agente"),

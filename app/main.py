@@ -35,6 +35,7 @@ from app.routers import (
     manuals,
     observability,
     reports,
+    risk,
     sources,
     webhooks,
 )
@@ -136,5 +137,6 @@ app.include_router(agent_v2.router)
 app.include_router(observability.router)
 app.include_router(webhooks.router)
 app.include_router(events.router)
+app.include_router(risk.router)
 # Fase 9: servidor MCP por HTTP en /mcp, solo si MCP_TOKEN tiene valor (ver app/mcp/http.py).
 mcp_http = mount_mcp(app, get_settings())

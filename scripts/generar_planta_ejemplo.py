@@ -679,6 +679,12 @@ def main() -> None:
     print(f"Base generada en {args.salida}")
     for table, count in counts.items():
         print(f"  {table}: {count} filas")
+    print(
+        "Ojo: esta base ya no trae lecturas_sensores. Agrégalas con\n"
+        "  uv run python -m scripts.generar_sensores_ejemplo"
+        + (f" --base {args.salida}" if args.salida != DEFAULT_OUTPUT else "")
+        + "\ny reentrena con scripts.entrenar_riesgo si cambió la planta."
+    )
 
 
 if __name__ == "__main__":

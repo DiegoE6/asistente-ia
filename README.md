@@ -66,7 +66,9 @@ flowchart LR
     API --> V2["v2: LangGraph<br/>router → sub-agents → synthesis → approval"]
     WH --> V1
 
-    V1 & V2 & MCP --> TOOLS
+    V1 --> M & H & R & D
+    V2 --> M & H & D
+    MCP --> M & H & R
     subgraph TOOLS[Tools]
       M[buscar_manual] --- H[consultar_historial] --- R[riesgo_de_falla] --- D[draft order]
     end

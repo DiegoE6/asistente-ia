@@ -1,6 +1,6 @@
 # asistente-ia
 
-> 🚧 En construcción — fase 11 de 13 terminada. Plan completo en [docs/00-plan-general.md](docs/00-plan-general.md).
+> 🚧 En construcción — fase 12 de 13 terminada. Plan completo en [docs/00-plan-general.md](docs/00-plan-general.md).
 >
 > **No está desplegado en internet** (decisión de costo y seguridad). Está listo para producción y
 > probado en local con `docker-compose.prod.yml` (HTTPS, candado y API keys); las imágenes se
@@ -16,10 +16,13 @@ para que una persona la confirme.
 - **Agentes con tool calling** y orquestación multi-agente con **LangGraph**.
 - **Text-to-SQL de solo lectura** sobre el historial de la planta (tu base o la de ejemplo).
 - **Evals**, **observabilidad**, servidor **MCP** y **webhooks** para alarmas.
+- **Mantenimiento predictivo** con Pandas y Scikit-learn: riesgo de falla a 14 días por equipo
+  (datos de sensores **simulados**), evaluado contra líneas base. Ver
+  [docs/modelo-riesgo.md](docs/modelo-riesgo.md).
 
 ## Stack
 
-Python 3.12 · FastAPI · Anthropic SDK (Claude) · LangGraph · Postgres + pgvector · Docker · pytest · ruff · GitHub Actions · Next.js (frontend)
+Python 3.12 · FastAPI · Anthropic SDK (Claude) · LangGraph · Pandas · Scikit-learn · Postgres + pgvector · Docker · pytest · ruff · GitHub Actions · Next.js (frontend)
 
 ## Cómo correrlo
 

@@ -85,6 +85,9 @@ app/
   integrations/    webhook de alarmas (firma HMAC, idempotencia), procesador en segundo plano
                    (anti-ruido, diagnóstico, borrador creado por el código), webhook saliente
                    con reintentos, API keys, rate limit GCRA y control de acceso global
+  predictive/      riesgo de falla (fase 12): variables sin fuga, evaluación, carga segura
+                   del modelo (SHA-256 + versión de scikit-learn) y predicción con factores;
+                   artefactos riesgo_v1 en predictive/artefactos/
   observability/   trace id por petición, trazas OpenTelemetry, bitácora de llamadas a Claude,
                    feedback y métricas
   prompts/         system prompts versionados (nombre_v1.md)
@@ -130,16 +133,18 @@ uv run python -m scripts.api_keys crear --nombre X --permisos lectura,agente,adm
 docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build   # modo producción
 uv run python -m scripts.verificar_prod --usuario X   # comprueba que todo quedó cerrado
 uv run python -m scripts.respaldo                     # pg_dump + archivos subidos
+uv run python -m scripts.generar_sensores_ejemplo      # lecturas_sensores (después de generar_planta)
+uv run python -m scripts.entrenar_riesgo              # reentrena riesgo_v1 y sus métricas
 uv run python -m scripts.restaurar respaldos/<carpeta> --borrar-al-final   # prueba el respaldo
 ```
 
 ## Estado actual
 
-Fase 11 terminada (listo para producción, **sin deploy público**: imágenes multi-stage sin root
-con HEALTHCHECK y apagado ordenado; `docker-compose.prod.yml` con Caddy HTTPS como única entrada,
-basic_auth en la interfaz, headers de seguridad, Postgres en red interna, contenedores de solo
-lectura y logs JSON con trace id; `scripts.respaldo`/`restaurar`/`verificar_prod`; workflow
-Imágenes publica en GHCR con tag del SHA y Trivy; Terraform de AWS con OIDC validado, no
-aplicado; `deploy.yml` NO PROBADO; ver `docs/fase-11-produccion.md` y `docs/operacion.md`).
-Fase 10: integraciones (`docs/fase-10-integraciones.md`). Siguiente: fase 12 (mantenimiento
-predictivo).
+Fase 12 terminada (mantenimiento predictivo con datos **SIMULADOS**: `lecturas_sensores` en la
+planta de ejemplo con `scripts.generar_sensores_ejemplo`; modelo `riesgo_v1` con
+`scripts.entrenar_riesgo` y model card en `docs/modelo-riesgo.md`; herramienta `riesgo_de_falla`
+en el agente v1 (prompt `agente_v2`) y el MCP, fuera del flujo automático de alarmas;
+`GET /v1/riesgo` y página `/riesgo`; solo la planta de ejemplo; el grafo v2 aún no lo usa; ver
+`docs/fase-12-mantenimiento-predictivo.md`).
+Fase 11: listo para producción sin deploy público (`docs/fase-11-produccion.md`,
+`docs/operacion.md`; `deploy.yml` NO PROBADO, Terraform validado y no aplicado).

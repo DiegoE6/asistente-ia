@@ -246,6 +246,8 @@ export type StopReason =
 export type RiskLevel = "bajo" | "medio" | "alto";
 
 export interface EquipmentRisk {
+  /** Lugar en el ranking de la planta (solo en el evento del chat). */
+  lugar?: number;
   equipo: string;
   nombre: string;
   tipo?: string;
@@ -262,6 +264,8 @@ export interface RiskEstimate {
   fecha_corte: string;
   horizonte_dias: number;
   aviso: string;
+  /** Equipos en el ranking completo (solo en el evento del chat). */
+  total_equipos?: number;
   equipos: EquipmentRisk[];
 }
 

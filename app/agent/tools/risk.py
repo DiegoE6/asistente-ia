@@ -30,7 +30,8 @@ def _line(position: int, risk: EquipmentRisk) -> str:
     factors = "; ".join(risk.factores)
     return (
         f"{position}. {risk.equipo} ({risk.nombre}, criticidad {risk.criticidad}): "
-        f"{_percent(risk.probabilidad)}, nivel {risk.nivel}. Factores: {factors}"
+        f"{_percent(risk.probabilidad)}, nivel {risk.nivel}. "
+        f"Fuera de lo normal para este equipo: {factors}"
     )
 
 
@@ -38,7 +39,9 @@ def _header(report: RiskReport) -> str:
     return (
         f"Modelo {report.version} ({report.modelo}), fecha de corte {report.fecha_corte}, "
         f"probabilidad de que se abra una correctiva en los próximos "
-        f"{report.horizonte_dias} días.\nAviso: {report.aviso}"
+        f"{report.horizonte_dias} días.\nAviso: {report.aviso}\n"
+        "Lo que sigue a cada equipo dice qué está fuera de lo normal en su propio historial; "
+        "no es la explicación interna del modelo."
     )
 
 
@@ -49,8 +52,10 @@ def _event(report: RiskReport, equipos: list[EquipmentRisk]) -> dict[str, object
         "fecha_corte": report.fecha_corte,
         "horizonte_dias": report.horizonte_dias,
         "aviso": report.aviso,
+        "total_equipos": len(report.equipos),
         "equipos": [
             {
+                "lugar": report.equipos.index(e) + 1,
                 "equipo": e.equipo,
                 "nombre": e.nombre,
                 "probabilidad": e.probabilidad,

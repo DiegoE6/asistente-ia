@@ -61,11 +61,13 @@ def test_ranking_shows_source_and_disclaimer(settings, example_source):
     assert not outcome.is_error
     assert "riesgo_v1" in outcome.content and "fecha de corte 2026-11-30" in outcome.content
     assert "SIMULADOS" in outcome.content
-    assert outcome.content.count("Factores:") == 5
+    assert outcome.content.count("Fuera de lo normal para este equipo:") == 5
     [(name, event)] = outcome.events
     assert name == "riesgo"
     assert event["version"] == "riesgo_v1" and event["fecha_corte"] == "2026-11-30"
     assert len(event["equipos"]) == 5
+    assert event["total_equipos"] == 15
+    assert [e["lugar"] for e in event["equipos"]] == [1, 2, 3, 4, 5]
     assert outcome.summary.startswith("ranking:")
 
 

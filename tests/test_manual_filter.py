@@ -53,9 +53,9 @@ def test_el_filtro_automatico_se_ve_en_el_resultado(
     assert [d for n, d in events if n == "filtro_manual"] == [{"nota": note}]
     result = [d for n, d in events if n == "resultado"][0]
     assert result["resumen"].startswith(f"(F{note[1:]}.)")
+    # Regla de la API (400 si no): con un search_result, todos los bloques deben serlo.
     sent = agent_llm.messages.calls[1]["messages"][-1]["content"][0]["content"]
-    assert sent[0] == {"type": "text", "text": f"F{note[1:]}."}
-    assert {b["type"] for b in sent[1:]} == {"search_result"}
+    assert sent and {b["type"] for b in sent} == {"search_result"}
 
 
 def test_sin_manual_del_modelo_busca_en_todos(

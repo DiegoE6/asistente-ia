@@ -234,7 +234,6 @@ def test_citas_validas_y_descartadas(agent_client, agent_llm, hx90):
             for b in m["content"]
             if b["type"] == "tool_result" and isinstance(b["content"], list)
             for inner in b["content"]
-            if inner["type"] == "search_result"  # fase 13: antes puede ir la nota del filtro
         ]
         good = blocks[0]["source"]
         return reply(

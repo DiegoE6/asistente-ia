@@ -141,13 +141,12 @@ def run(params: SearchManualInput, context: ToolContext) -> ToolOutcome:
     for fragment in results:
         context.state.fragments[str(fragment.fragmento_id)] = fragment
     pages = ", ".join(f"{f.equipo_modelo or f.manual} p. {f.pagina}" for f in results)
-    content: list = [search_block(f) for f in results]
-    events = []
-    if note:
-        content.insert(0, {"type": "text", "text": f"{note[0].upper()}{note[1:]}."})
-        events.append(("filtro_manual", {"nota": note}))
+    # La API exige que, si un tool_result trae bloques search_result, TODOS lo sean: la nota
+    # del filtro no puede ir como texto aquí. La ve la persona (resumen y evento); al modelo
+    # le basta el título de cada fragmento, que ya dice el modelo y la página.
+    events = [("filtro_manual", {"nota": note})] if note else []
     return ToolOutcome(
-        content=content,
+        content=[search_block(f) for f in results],
         summary=f"{prefix}{len(results)} fragmentos: {pages}",
         events=events,
     )

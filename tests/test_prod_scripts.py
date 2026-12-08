@@ -117,3 +117,17 @@ def test_run_checks_detects_open_api_and_port(monkeypatch):
     checks = run_checks(FakeClient(ok=False), None, None, None, None)
     failed = {c.nombre for c in checks if not c.ok}
     assert failed == {"API sin key -> 401", "Puerto 5432 cerrado en esta máquina"}
+
+
+def test_published_services_from_compose_ps():
+    from scripts.verificar_prod import published_services
+
+    lines = "\n".join(
+        [
+            '{"Service":"caddy","Publishers":[{"PublishedPort":443},{"PublishedPort":0}]}',
+            '{"Service":"api","Publishers":[{"PublishedPort":0,"TargetPort":8000}]}',
+            '{"Service":"db","Publishers":null}',
+        ]
+    )
+    assert published_services(lines) == {"caddy"}
+    assert published_services('[{"Service":"db","Publishers":[{"PublishedPort":5432}]}]') == {"db"}

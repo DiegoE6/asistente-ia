@@ -9,7 +9,9 @@ Sin credenciales revisa lo que debe estar CERRADO:
 - La API sin key responde 401; /docs, /health y /openapi.json no se exponen (404).
 - Los headers de seguridad están presentes y no se anuncia el servidor.
 - HTTP redirige a HTTPS.
-- Los puertos de la API (8000), la interfaz (3000) y Postgres (5432) no responden en esta máquina.
+- Los puertos de la API (8000), la interfaz (3000) y Postgres (5432) no responden en esta máquina
+  (si corre el compose de desarrollo, su Postgres sí ocupa 5432) y en el compose de producción
+  solo caddy publica puertos.
 - Desde los contenedores caddy y web no se llega a Postgres (red interna).
 
 Con --usuario revisa además que la interfaz abra y que su key de la API funcione (lo que se ve
@@ -26,6 +28,7 @@ import argparse
 import base64
 import getpass
 import http.client
+import json
 import os
 import socket
 import ssl
@@ -121,6 +124,18 @@ def port_closed(port: int, host: str = "127.0.0.1") -> bool:
         return True
 
 
+def published_services(ps_json: str) -> set[str]:
+    """Servicios del compose que publican algún puerto en la máquina (salida de `ps --format
+    json`: un objeto por línea, o una lista en versiones viejas de compose)."""
+    text = ps_json.strip()
+    rows = json.loads(text) if text.startswith("[") else [json.loads(x) for x in text.splitlines()]
+    return {
+        row["Service"]
+        for row in rows
+        if any(p.get("PublishedPort") for p in row.get("Publishers") or [])
+    }
+
+
 def reaches_db(compose: Compose, service: str) -> bool:
     """¿El contenedor `service` alcanza a db:5432? (wget de busybox; en caddy y web existe)."""
     result = subprocess.run(
@@ -188,6 +203,17 @@ def run_checks(
         checks.append(Check(f"Puerto {port} cerrado en esta máquina", port_closed(port)))
 
     if compose is not None:
+        # Más preciso que tocar los puertos: el Postgres de desarrollo (docker-compose.yml) sí
+        # publica 5432 y haría fallar la revisión de arriba aunque producción esté cerrada.
+        ps = subprocess.run(compose.cmd("ps", "--format", "json"), capture_output=True, check=False)
+        published = published_services(ps.stdout.decode())
+        checks.append(
+            Check(
+                "Solo caddy publica puertos (compose de producción)",
+                published == {"caddy"},
+                ", ".join(sorted(published)) or "ninguno",
+            )
+        )
         for service in ("caddy", "web"):
             isolated = not reaches_db(compose, service)
             checks.append(Check(f"{service} no alcanza a Postgres", isolated))

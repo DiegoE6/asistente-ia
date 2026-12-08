@@ -89,7 +89,7 @@ services:
     stop_grace_period: 30s
     deploy:
       resources:
-        limits: { cpus: "2.0", memory: 3g }
+        limits: { cpus: "2.0", memory: 2g }  # medido: ~960 MB con los dos modelos
 
   web:
     <<: *endurecido

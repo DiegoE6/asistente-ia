@@ -14,6 +14,24 @@
 	}
 }
 
+# Headers de seguridad. Se importan en el sitio y en handle_errors: Caddy no aplica `header` a
+# las respuestas de error (p. ej. el 401 del candado) si no se repiten ahí.
+(seguridad) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		Cross-Origin-Opener-Policy "same-origin"
+		# 'unsafe-inline' en scripts: Next mete scripts inline para hidratar la página. La versión
+		# estricta (nonce por petición) desactiva el prerender; ver docs/fase-11-produccion.md.
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
+		-Server
+		-X-Powered-By
+	}
+}
+
 {$DOMINIO} {
 	# TLS=internal: certificado de la CA local de Caddy (pruebas en tu máquina). Con un dominio
 	# real se pone un correo (TLS=tu@correo.com) y Caddy saca uno de Let's Encrypt solo.
@@ -43,19 +61,7 @@
 	@comprimible not path /api/* /v1/* /v2/*
 	encode @comprimible zstd gzip
 
-	header {
-		Strict-Transport-Security "max-age=31536000"
-		X-Content-Type-Options "nosniff"
-		X-Frame-Options "DENY"
-		Referrer-Policy "strict-origin-when-cross-origin"
-		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
-		Cross-Origin-Opener-Policy "same-origin"
-		# 'unsafe-inline' en scripts: Next mete scripts inline para hidratar la página. La versión
-		# estricta (nonce por petición) desactiva el prerender; ver docs/fase-11-produccion.md.
-		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
-		-Server
-		-X-Powered-By
-	}
+	import seguridad
 
 	@api path /v1/* /v2/*
 	handle @api {
@@ -78,5 +84,10 @@
 		reverse_proxy web:3000 {
 			flush_interval -1
 		}
+	}
+
+	# Las respuestas de error (401 del candado, 502 si la web no arranca) también llevan los headers.
+	handle_errors {
+		import seguridad
 	}
 }

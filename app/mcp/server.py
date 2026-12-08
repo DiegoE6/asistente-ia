@@ -23,7 +23,7 @@ from mcp_types import ToolAnnotations
 from app.agent.sql_guard import SqlRejected, open_guarded, run_select
 from app.agent.tools import history, risk
 from app.agent.tools.base import Tool, ToolContext, ToolOutcome, TurnState
-from app.agent.tools.manual import SearchManualInput, equipment_model
+from app.agent.tools.manual import SearchManualInput, equipment_model, resolve_filter
 from app.manuals.repository import Manual
 from app.mcp.deps import ActiveSource, McpDeps, SearchUnavailable
 from app.mcp.safety import DATA_NOTICE, cap, wrap_data
@@ -117,18 +117,22 @@ def build_server(deps: McpDeps) -> MCPServer:
     # ------------------------------------------------------------ tools
 
     def run_search(params: SearchManualInput, ctx: ToolContext) -> ToolOutcome:
-        # Igual que el agente (fase 8): un código de planta (EX-03) se traduce a su modelo.
-        model = params.equipo_modelo
-        if model:
-            model = equipment_model(ctx.source_path, model) or model
+        # Igual que el agente: un código de planta (EX-03) se traduce a su modelo (fase 8) y,
+        # sin modelo, un código de alarma de un solo modelo filtra solo (fase 13).
+        chosen = resolve_filter(ctx.source_path, params.consulta, params.equipo_modelo)
+        note = chosen.note
         try:
-            found = deps.search(SearchRequest(consulta=params.consulta, equipo_modelo=model))
+            found = deps.search(SearchRequest(consulta=params.consulta, equipo_modelo=chosen.model))
+            if note and not (found.relevante and found.resultados):
+                note = f"sin manual de {chosen.model}: búsqueda en todos los manuales"
+                found = deps.search(SearchRequest(consulta=params.consulta))
         except SearchUnavailable as exc:
             return ToolOutcome.error(str(exc))
+        prefix = f"({note[0].upper()}{note[1:]}.) " if note else ""
         if not found.relevante or not found.resultados:
             return ToolOutcome(
-                content="No hay fragmentos relevantes en los manuales para esa consulta.",
-                summary="0 fragmentos relevantes",
+                content=f"{prefix}No hay fragmentos relevantes en los manuales para esa consulta.",
+                summary=f"{prefix}0 fragmentos relevantes",
             )
         blocks = [
             wrap_data(
@@ -145,9 +149,11 @@ def build_server(deps: McpDeps) -> MCPServer:
             )
             for f in found.resultados
         ]
-        content = "Cita el manual y la página de cada dato que uses.\n\n" + "\n\n".join(blocks)
+        content = f"{prefix}Cita el manual y la página de cada dato que uses.\n\n" + "\n\n".join(
+            blocks
+        )
         pages = ", ".join(f"{f.equipo_modelo or f.manual} p. {f.pagina}" for f in found.resultados)
-        return ToolOutcome(content=content, summary=f"{len(blocks)} fragmentos: {pages}")
+        return ToolOutcome(content=content, summary=f"{prefix}{len(blocks)} fragmentos: {pages}")
 
     search_tool = Tool(
         name="buscar_manual",

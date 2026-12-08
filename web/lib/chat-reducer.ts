@@ -92,6 +92,8 @@ export interface Turn {
   sqls: SqlRun[];
   /** Estimaciones de riesgo que usó el agente (fase 12): su fuente es modelo + fecha de corte. */
   risks: RiskEstimate[];
+  /** Filtros de modelo que buscar_manual puso solo por un código de alarma (fase 13). */
+  manualFilters: string[];
   drafts: (DraftOrder & { advertencias: string[] })[];
   proposal?: Proposal;
   approval?: ApprovalStatus;
@@ -171,6 +173,7 @@ function newTurn(action: Extract<ChatAction, { type: "ask" }>, version: Version)
     rows: [],
     sqls: [],
     risks: [],
+    manualFilters: [],
     drafts: [],
     equipmentCodes: version === "v1" ? equipmentCodesIn(action.question) : [],
   };
@@ -300,6 +303,11 @@ function applyEvent(turn: Turn, event: AgentEvent, now: number): Turn {
     case "riesgo":
       return { ...turn, risks: [...turn.risks, event.data] };
 
+    case "filtro_manual":
+      return turn.manualFilters.includes(event.data.nota)
+        ? turn
+        : { ...turn, manualFilters: [...turn.manualFilters, event.data.nota] };
+
     case "borrador": {
       // v1: la orden en borrador. v2: la orden ya resuelta (confirmada o descartada) al reanudar.
       const drafts = [...turn.drafts.filter((d) => d.id !== event.data.id), event.data];
@@ -426,6 +434,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
             rows: [],
             sqls: [],
             risks: [],
+            manualFilters: [],
             drafts: [],
             equipmentCodes: equipmentCodesIn(stored.pregunta),
             review: note

@@ -330,6 +330,7 @@ export type AgentEvent =
     }
   | { event: "borrador"; data: DraftOrder & { advertencias: string[] } }
   | { event: "riesgo"; data: RiskEstimate }
+  | { event: "filtro_manual"; data: { nota: string } }
   | { event: "texto"; data: { texto: string } }
   | { event: "citas"; data: { citas: Citation[] } }
   | {

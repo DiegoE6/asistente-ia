@@ -142,6 +142,12 @@ export function TurnView({
           </p>
         )}
 
+        {turn.manualFilters.length > 0 && !streaming && (
+          <p className="text-xs text-muted">
+            Búsqueda en manuales: {turn.manualFilters.join("; ")}.
+          </p>
+        )}
+
         {turn.drafts.map((draft) => (
           <OrderCard
             key={draft.id}

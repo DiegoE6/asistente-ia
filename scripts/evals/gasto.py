@@ -32,6 +32,7 @@ ROUND_CAPS = {
     "correcciones-2": 0.20,
     "fase-8": 0.60,
     "fase-12": 0.50,  # casos de riesgo + v1 completo sin juez
+    "fase-13": 0.60,  # diagnóstico y arreglo de citas, v1 de referencia, guion del demo
 }  # rondas después de cerrar la fase 7
 
 MODELS = {"haiku": "claude-haiku-5-5", "sonnet": "claude-sonnet-5-5"}

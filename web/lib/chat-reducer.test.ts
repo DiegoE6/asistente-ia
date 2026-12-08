@@ -268,3 +268,14 @@ describe("equipmentCodesIn", () => {
     expect(equipmentCodesIn("La ex-03 y la EX-03, modelo HX-90, alarma E-214")).toEqual(["EX-03", "HX-90"]);
   });
 });
+
+describe("filtro_manual (fase 13)", () => {
+  it("la nota del filtro automático queda en el turno, sin repetirse", () => {
+    const nota = "filtrado por HC-55 por la alarma E-150";
+    const state = run(ask("v1", "¿qué reviso por la alarma E-150?"), [
+      { event: "filtro_manual", data: { nota } },
+      { event: "filtro_manual", data: { nota } },
+    ]);
+    expect(state.turns[0].manualFilters).toEqual([nota]);
+  });
+});

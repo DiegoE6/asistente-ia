@@ -179,6 +179,15 @@ async def test_buscar_manual_traduce_codigo_y_envuelve_fragmentos(server, search
 
 
 @pytest.mark.anyio
+async def test_buscar_manual_filtra_solo_por_codigo_de_alarma(server, search):
+    # Fase 13: igual que el agente, y el filtro automático se dice en el resultado.
+    async with Client(server) as client:
+        result = await client.call_tool("buscar_manual", {"consulta": "E-214 bearing"})
+    assert search.requests[0].equipo_modelo == "HX-90"
+    assert text_of(result).startswith("(Filtrado por HX-90 por la alarma E-214.)")
+
+
+@pytest.mark.anyio
 async def test_buscar_manual_recorta_cada_fragmento(deps, search):
     search.result = SearchResult(
         consulta="x",

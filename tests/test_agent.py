@@ -84,7 +84,7 @@ def test_ciclo_completo_con_sql(agent_client, agent_llm, store, settings, exampl
     uso = last(events, "uso")
     assert uso["iteraciones"] == 2
     assert uso["stop_reason"] == "end_turn"
-    assert uso["prompt_version"] == "agente_v1"
+    assert uso["prompt_version"] == "agente_v2"
     assert uso["uso"]["costo_usd"] == pytest.approx(2 * (1000 * 0.10 + 200 * 0.50) / 1e6)
     assert len(stored(store)) == 4
     assert_valid_history(stored(store))
@@ -102,6 +102,7 @@ def test_peticion_a_claude(agent_client, agent_llm, settings):
         "buscar_manual",
         "describir_historial",
         "consultar_historial",
+        "riesgo_de_falla",
         "crear_borrador_orden",
     ]
     assert all(t["eager_input_streaming"] for t in call["tools"])
@@ -380,6 +381,40 @@ def test_cambiar_de_base_en_la_conversacion_422(agent_client, agent_llm, store, 
     assert response.status_code == 422
 
 
+def test_conversacion_de_agente_v1_sigue_con_agente_v2(
+    agent_client, agent_llm, store, plant_source
+):
+    """Fase 12: cambiar el prompt del agente no deja huérfanas las conversaciones de /v1."""
+    conversation = store.conversations.create(plant_source.id, "agente_v1")
+    agent_llm.messages.script = [reply(text("Hola."))]
+
+    events = ask(agent_client, "hola", conversacion_id=str(conversation.id))
+
+    assert last(events, "uso")["conversacion_id"] == str(conversation.id)
+
+
+def test_conversacion_del_grafo_en_v1_422(agent_client, agent_llm, store, plant_source):
+    conversation = store.conversations.create(plant_source.id, "multiagente_v1")
+
+    response = agent_client.post(
+        "/v1/agente", json={"mensaje": "hola", "conversacion_id": str(conversation.id)}
+    )
+
+    assert response.status_code == 422
+    assert agent_llm.messages.calls == []
+
+
+def test_familias_de_version_separan_agente_y_grafo():
+    from app.agent.conversations import same_family
+
+    assert same_family("agente_v1", "agente_v2")
+    assert same_family("agente_v2", "agente_v2")
+    assert not same_family("multiagente_v1", "agente_v2")
+    assert not same_family("agente_v1", "multiagente_v1")
+    assert not same_family("agente_v2", "multiagente_v1")
+    assert same_family("multiagente_v1", "multiagente_v1")
+
+
 def test_mensaje_demasiado_largo_422(agent_client, settings, agent_llm):
     response = agent_client.post("/v1/agente", json={"mensaje": "x" * 2001})
     assert response.status_code == 422
@@ -392,7 +427,7 @@ def test_get_conversacion(agent_client, agent_llm):
 
     body = agent_client.get(f"/v1/conversaciones/{conversation_id}").json()
 
-    assert body["prompt_version"] == "agente_v1"
+    assert body["prompt_version"] == "agente_v2"
     assert [m["rol"] for m in body["mensajes"]] == ["user", "assistant"]
     missing = agent_client.get("/v1/conversaciones/00000000-0000-0000-0000-000000000000")
     assert missing.status_code == 404

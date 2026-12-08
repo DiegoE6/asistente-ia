@@ -28,8 +28,10 @@ from app.llm.prompts import AGENT_PROMPT
 from app.rag.embeddings import Embedder, Reranker
 from app.sources.repository import Source
 
-# Las herramientas del modo automático: todas menos la de crear órdenes.
-AUTO_TOOLS = [tool for tool in TOOLS if tool.name != "crear_borrador_orden"]
+# Las herramientas del modo automático: todas menos la de crear órdenes y (fase 12) la de
+# riesgo, que no forma parte del flujo automático de alarmas.
+AUTO_EXCLUDED = {"crear_borrador_orden", "riesgo_de_falla"}
+AUTO_TOOLS = [tool for tool in TOOLS if tool.name not in AUTO_EXCLUDED]
 
 
 @dataclass

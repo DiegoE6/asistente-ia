@@ -430,8 +430,9 @@ def test_segundo_turno_usa_memoria_sin_thinking(graph_client, graph_llm):
     assert len(graph_llm.calls("historial")[1]["messages"]) == 1
 
 
-def test_conversacion_de_v1_en_v2_422(graph_client, store, plant_source):
-    conversation = store.conversations.create(plant_source.id, "agente_v1")
+@pytest.mark.parametrize("version", ["agente_v1", "agente_v2"])
+def test_conversacion_de_v1_en_v2_422(graph_client, store, plant_source, version):
+    conversation = store.conversations.create(plant_source.id, version)
 
     response = graph_client.post(
         "/v2/agente", json={"mensaje": "hola", "conversacion_id": str(conversation.id)}

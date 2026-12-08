@@ -198,6 +198,10 @@ def build_report(data: PlantData, model: LoadedModel) -> RiskReport:
             "pr_auc_prueba": chosen["pr_auc"],
             "precision_at_3_prueba": chosen["precision_at_3"],
             "niveles": meta["niveles"],
+            # Para el panel "Cómo se midió" de la interfaz: modelo contra líneas base en prueba.
+            "comparacion_prueba": meta["prueba"],
+            "division": meta["division"],
+            "brier_referencia_constante": meta["brier_referencia_constante"],
         },
     )
 

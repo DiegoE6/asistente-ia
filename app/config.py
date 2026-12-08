@@ -77,6 +77,8 @@ class Settings(BaseSettings):
     sql_max_resultado_caracteres: int = 12000
     sql_max_intentos_fallidos: int = 2  # por pregunta
     sql_max_bytes: int = 1_000_000  # tamaño máximo de una cadena o blob dentro de SQLite
+    # Riesgo de falla (fase 12): tiempo máximo de una predicción (la primera carga el modelo).
+    riesgo_tiempo_max_s: float = 5.0
 
     # Grafo multi-agente (fase 5, /v2/agente).
     grafo_presupuesto_usd: float = 0.02  # por pregunta, sumando todos los nodos

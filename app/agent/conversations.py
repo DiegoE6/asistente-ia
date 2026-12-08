@@ -44,7 +44,15 @@ class Turn(BaseModel):
 
 
 def version_of(prompt_version: str) -> Version:
+    """La familia de una conversación: "v2" el grafo (/v2/agente), "v1" el agente con
+    herramientas (/v1/agente) en cualquiera de sus prompts (agente_v1, agente_v2, ...)."""
     return "v2" if prompt_version == GRAPH_VERSION else "v1"
+
+
+def same_family(prompt_version: str, expected: str) -> bool:
+    """Fase 12: una conversación empezada con agente_v1 sigue en /v1 con agente_v2, pero una
+    del grafo nunca se mezcla con una del agente (ni al revés)."""
+    return version_of(prompt_version) == version_of(expected)
 
 
 def question_text(content: list[dict[str, Any]] | str) -> str:

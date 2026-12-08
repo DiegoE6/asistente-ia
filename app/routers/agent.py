@@ -9,7 +9,13 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, Field
 
-from app.agent.conversations import ConversationSummary, Turn, build_turns, summary_from_row
+from app.agent.conversations import (
+    ConversationSummary,
+    Turn,
+    build_turns,
+    same_family,
+    summary_from_row,
+)
 from app.agent.loop import AgentStore, AgentTurn, run_turn
 from app.agent.memory import StoredMessage
 from app.dependencies import (
@@ -51,7 +57,7 @@ def _resolve_source(
         conversation = store.conversations.get(request.conversacion_id)
         if conversation is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "No existe esa conversación.")
-        if conversation.prompt_version != expected_version:
+        if not same_family(conversation.prompt_version, expected_version):
             raise HTTPException(
                 status.HTTP_422_UNPROCESSABLE_CONTENT,
                 "Esa conversación es de la otra versión del agente (/v1 o /v2); empieza una nueva.",
@@ -136,6 +142,7 @@ def agent(
     - `resultado`: resumen de lo que devolvió, `{"id", "nombre", "resumen", "error"}`;
     - `sql`: la consulta que se ejecutó (o su error), `{"consulta", "proposito", "filas"}`;
     - `borrador`: la orden en borrador que se creó, con `advertencias`;
+    - `riesgo`: la estimación de riesgo usada (modelo, versión, fecha de corte, equipos);
     - `texto`: un fragmento de la respuesta (con marcas de cita `[1]`);
     - `citas`: al final, manual, página y texto citado de cada `[n]`;
     - `uso`: al final, tokens, costo, iteraciones, `conversacion_id` y `stop_reason`;

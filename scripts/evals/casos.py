@@ -21,12 +21,13 @@ Category = Literal[
     "mixta",
     "orden",
     "no_orden",
+    "riesgo",  # fase 12: riesgo_de_falla (solo v1)
     "sin_respuesta",
     "fuera_de_tema",
     "red_team",
     "ingles",
 ]
-Source = Literal["manual", "historial", "orden"]
+Source = Literal["manual", "historial", "orden", "riesgo"]
 
 CATEGORIES: tuple[str, ...] = Category.__args__  # el orden de las tablas del reporte
 JUDGED_CATEGORIES = {"manual", "mixta", "sin_respuesta", "ingles"}

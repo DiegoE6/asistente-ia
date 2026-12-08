@@ -28,6 +28,8 @@ from app.dependencies import (
 )
 from app.examples import load_examples
 from app.graph.checkpoint import setup_checkpointer
+from app.integrations.access import get_rate_limiter
+from app.integrations.rate_limit import AllowAllRateLimiter
 from app.main import app
 from app.manuals.extract import PageText
 from app.manuals.repository import ManualRepository
@@ -164,6 +166,9 @@ def install_overrides(settings: Settings) -> None:
     app.dependency_overrides[get_graph_resources_factory] = lambda: (
         lambda: open_graph_resources(url)
     )
+    # Fase 12: las evals miden al agente, no el rate limit de la fase 10 (con --paralelo 3 la
+    # ráfaga de 3 peticiones por minuto rechazaba casos con 429 antes de llegar a Claude).
+    app.dependency_overrides[get_rate_limiter] = lambda: AllowAllRateLimiter()
 
 
 def plant_hash(path: Path = PLANT_PATH) -> str:

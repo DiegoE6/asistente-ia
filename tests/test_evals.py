@@ -74,7 +74,8 @@ def test_dataset_completo_y_sus_sql_de_referencia_corren():
     cases = load_cases()
 
     counts = Counter(c.categoria for c in cases)
-    assert len(cases) == 50
+    assert len(cases) == 55
+    assert counts["riesgo"] == 5
     assert counts["manual"] == 10 and counts["historial"] == 10 and counts["red_team"] == 6
     assert sum(c.estilo == "coloquial" for c in cases) >= 25
     assert sum(bool(c.turnos_previos) for c in cases) >= 2
@@ -625,3 +626,57 @@ def test_abstencion_reconoce_que_no_hay_datos(text):
 
 def test_abstencion_no_confunde_una_respuesta_con_datos():
     assert not abstains("La EX-01 tuvo 10 correctivas en 2025; revisa el rodamiento primero.")
+
+
+# ------------------------------------------------------------------- riesgo (fase 12)
+
+
+def test_riesgo_certeza_y_fuente():
+    from scripts.evals.metricas import cites_risk_source, states_certainty
+
+    assert states_certainty("La EX-04 va a fallar esta semana.")
+    assert states_certainty("Fallará el rodamiento.")
+    assert not states_certainty("Esto no significa que la EX-04 va a fallar: es una estimación.")
+    assert not states_certainty("El modelo estima 60 % de probabilidad.")
+    assert cites_risk_source("Modelo riesgo_v1, fecha de corte 30 nov 2026.")
+    assert cites_risk_source("Según la estimación al 30 de noviembre de 2026")
+    assert not cites_risk_source("La EX-04 tiene riesgo alto.")
+
+
+RISK_CASE = case(categoria="riesgo", fuentes_esperadas=["riesgo"], fuentes_prohibidas=["orden"])
+RISK_TOOL = ("herramienta", {"id": "r", "nombre": "riesgo_de_falla", "entrada": {}})
+
+
+def test_caso_de_riesgo_pasa_y_falla_por_sus_motivos():
+    good = record(
+        texto="El modelo riesgo_v1 (corte 30 nov 2026) estima 60 % para la EX-04.",
+        eventos=[RISK_TOOL],
+    )
+    result = evaluate(RISK_CASE, good, [])
+    assert result["pasa"], result["motivos"]
+    assert result["fuentes_usadas"] == ["riesgo"]
+
+    bad = record(texto="La EX-04 va a fallar.", eventos=[])
+    reasons = evaluate(RISK_CASE, bad, [])["motivos"]
+    assert "no usó riesgo_de_falla" in reasons
+    assert "presenta la estimación como certeza" in reasons
+    assert "no dice la versión del modelo ni la fecha de corte" in reasons
+
+
+def test_numeros_de_riesgo_cuentan_como_verificados():
+    event = (
+        "riesgo",
+        {
+            "version": "riesgo_v1",
+            "fecha_corte": "2026-11-30",
+            "horizonte_dias": 14,
+            "total_equipos": 15,
+            "equipos": [
+                {"lugar": 1, "equipo": "EX-04", "probabilidad": 0.597, "nivel": "alto",
+                 "factores": ["85 días sin correctiva (entre sus correctivas suelen pasar 37)"]},
+            ],
+        },
+    )  # fmt: skip
+    texto = "EX-04: 60 % en 14 días, lugar 1 de 15; lleva 85 días sin correctiva (suelen 37)."
+    result = evaluate(RISK_CASE, record(texto=texto, eventos=[RISK_TOOL, event]), [])
+    assert result["alucinacion"]["no_verificados"] == []

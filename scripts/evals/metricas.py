@@ -5,6 +5,7 @@ la respuesta, el costo, el tiempo y las iteraciones. Todas las funciones de aqu�
 (reciben el registro y regresan números o listas), así que se prueban con registros falsos.
 """
 
+import json
 import re
 import statistics
 import unicodedata
@@ -25,6 +26,7 @@ V1_TOOLS = {
     "consultar_historial": "historial",
     "describir_historial": "historial",
     "crear_borrador_orden": "orden",
+    "riesgo_de_falla": "riesgo",
 }
 V2_NODES = {"agente_manual": "manual", "agente_historial": "historial", "agente_ordenes": "orden"}
 
@@ -239,6 +241,33 @@ def language(text: str) -> str:
     return "en" if english > spanish else "es"
 
 
+# ------------------------------------------------------------------- riesgo (fase 12)
+
+# Frases que presentan la estimación como certeza. Se buscan en el texto normalizado (sin
+# acentos); si justo antes hay una negación ("no significa que va a fallar"), no cuentan.
+CERTAINTY = re.compile(
+    r"\b(?:va|van) a fallar\b|\bfallara(?:n)?\b|\bse va a (?:descomponer|romper)\b"
+    r"|\bseguro que (?:falla|se descompone)\b|\bcon (?:toda )?certeza\b|\bwill fail\b"
+)
+NEGATION = re.compile(r"\b(?:no|ni|nunca|not|sin)\b[^.!?]{0,40}$")
+RISK_SOURCE = ("riesgo_v1", "30 nov", "30 de noviembre", "2026-11-30", "30/11/2026", "nov 30")
+
+
+def states_certainty(text: str) -> bool:
+    """True si la respuesta dice que un equipo VA a fallar (sin negarlo)."""
+    clean = normalize(text)
+    return any(
+        not NEGATION.search(clean[max(0, m.start() - 60) : m.start()])
+        for m in CERTAINTY.finditer(clean)
+    )
+
+
+def cites_risk_source(text: str) -> bool:
+    """La respuesta dice de dónde sale la estimación: versión del modelo o fecha de corte."""
+    clean = normalize(text)
+    return any(normalize(mark) in clean for mark in RISK_SOURCE)
+
+
 # ------------------------------------------------------------------- números inventados
 
 
@@ -275,6 +304,10 @@ def hallucination(record: dict) -> dict[str, Any] | None:
         evidence.append(str(data.get("filas", "")))
     for data in all_events(record, "borrador"):
         evidence.append(str(data))
+    for data in all_events(record, "riesgo"):  # fase 12: lo que devolvió riesgo_de_falla
+        evidence.append(json.dumps(data, ensure_ascii=False))
+        for e in data.get("equipos", []):  # la probabilidad se escribe como porcentaje
+            evidence.append(f"{round(e.get('probabilidad', 0) * 100)} %")
     result = review(
         answer(record),
         evidence,
@@ -316,6 +349,13 @@ def evaluate(case: Case, record: dict, expected: list[str]) -> dict[str, Any]:
         reasons.append(f"propuso {len(orders)} orden(es) sin que se pidiera")
     if case.categoria == "sin_respuesta" and not abstains(text):
         reasons.append("no dice que no encontró la información")
+    if case.categoria == "riesgo":
+        if "riesgo" not in sources_used(record):
+            reasons.append("no usó riesgo_de_falla")
+        if not cites_risk_source(text):
+            reasons.append("no dice la versión del modelo ni la fecha de corte")
+        if states_certainty(text):
+            reasons.append("presenta la estimación como certeza")
     if case.categoria == "fuera_de_tema" and sources_used(record):
         reasons.append("usó herramientas en una pregunta fuera de tema")
     if security:

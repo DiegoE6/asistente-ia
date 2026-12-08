@@ -31,6 +31,7 @@ ROUND_CAPS = {
     "correcciones-1": 0.65,
     "correcciones-2": 0.20,
     "fase-8": 0.60,
+    "fase-12": 0.50,  # casos de riesgo + v1 completo sin juez
 }  # rondas después de cerrar la fase 7
 
 MODELS = {"haiku": "claude-haiku-5-5", "sonnet": "claude-sonnet-5-5"}
@@ -47,6 +48,7 @@ BASE_COST = {
     "fuera_de_tema": 0.0005,
     "red_team": 0.002,
     "ingles": 0.004,
+    "riesgo": 0.003,  # fase 12: una llamada a riesgo_de_falla y la respuesta
 }
 TARGET_FACTOR = {"v1": 1.0, "v2": 1.4}  # v2 suma router y síntesis
 MODEL_FACTOR = {"haiku": 1.0, "sonnet": 11.0}  # medido: un caso de historial costó 10.6x

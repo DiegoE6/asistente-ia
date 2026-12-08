@@ -1,6 +1,11 @@
 # asistente-ia
 
-> 🚧 En construcción — fase 7 de 13. Plan completo en [docs/00-plan-general.md](docs/00-plan-general.md).
+> 🚧 En construcción — fase 11 de 13 terminada. Plan completo en [docs/00-plan-general.md](docs/00-plan-general.md).
+>
+> **No está desplegado en internet** (decisión de costo y seguridad). Está listo para producción y
+> probado en local con `docker-compose.prod.yml` (HTTPS, candado y API keys); las imágenes se
+> publican en GHCR y el Terraform de AWS está validado pero **no aplicado**. Ver
+> [docs/fase-11-produccion.md](docs/fase-11-produccion.md) y [docs/operacion.md](docs/operacion.md).
 
 **Copiloto de mantenimiento industrial con IA.** Un técnico pregunta *"la extrusora EX-03 marca
 la alarma E-214, ¿qué reviso?"* y el asistente responde citando el manual del equipo y la
@@ -47,5 +52,19 @@ npm run dev            # http://localhost:3000
 
 O todo en Docker: `docker compose --profile web up --build`. Detalles en
 [docs/fase-6-frontend.md](docs/fase-6-frontend.md).
+
+### Modo producción (local)
+
+Caddy con HTTPS como única entrada, contraseña para la interfaz, API keys obligatorias y
+Postgres en una red interna:
+
+```bash
+cp .env.prod.example .env.prod   # llénalo: docs/operacion.md
+docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+```
+
+Abre https://asistente.localhost. Respaldos, rotación de secretos y qué revisar si algo falla:
+[docs/operacion.md](docs/operacion.md). Infraestructura de AWS (no aplicada):
+[infra/terraform/README.md](infra/terraform/README.md).
 
 ![Chat con el recorrido del agente](docs/img/fase6-chat-recorrido.webp)

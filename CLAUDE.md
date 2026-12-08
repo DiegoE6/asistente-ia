@@ -93,6 +93,8 @@ web/               interfaz en Next.js (App Router, TypeScript, Tailwind): chat,
                    eventos, manuales, fuentes y métricas; habla con la API por rewrites /api/*
                    (proxy.ts agrega X-API-Key desde API_KEY del servidor)
 migrations/        SQL numerado (001_inicial.sql, ...)
+deploy/            Caddyfile del modo producción (docker-compose.prod.yml en la raíz)
+infra/terraform/   AWS (EC2, SG, Parameter Store, OIDC): validado, NO aplicado
 scripts/           generadores de datos de ejemplo y evaluaciones (uv run python -m scripts.<nombre>)
   evals/           runner de evals: casos, métricas, juez, gasto, reporte, comparar y verificar
 evals/             golden dataset (casos.jsonl), umbrales, calibración del juez y reportes;
@@ -125,17 +127,19 @@ uv run python -m scripts.receptor_webhook             # receptor del webhook sal
 uv run python -m scripts.simular_alarma --esperar     # alarma firmada E-214 en EX-03 (cuesta IA)
 uv run python -m scripts.simular_alarma --escenario todos   # firma, timestamp, payload, inyección
 uv run python -m scripts.api_keys crear --nombre X --permisos lectura,agente,admin
+docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build   # modo producción
+uv run python -m scripts.verificar_prod --usuario X   # comprueba que todo quedó cerrado
+uv run python -m scripts.respaldo                     # pg_dump + archivos subidos
+uv run python -m scripts.restaurar respaldos/<carpeta> --borrar-al-final   # prueba el respaldo
 ```
 
 ## Estado actual
 
-Fase 10 terminada (integraciones en `app/integrations/`: `POST /v1/webhooks/alarmas` con firma
-HMAC-SHA256 del cuerpo crudo, timestamp firmado con ventana de 5 min, payload estricto e
-idempotencia por `evento_id`; la tabla `eventos_alarma` es la cola y un hilo la procesa:
-anti-ruido con advisory lock, diagnóstico con el agente v1 sin `crear_borrador_orden`,
-$0.02 por evento y tope diario; el borrador lo crea el código con origen `alarma_automatica`.
-Webhook saliente firmado con backoff 1/2/4/8 min y dead letter. API keys hasheadas con
-permisos `lectura`/`agente`/`webhooks`/`admin` (la interfaz web necesita lectura, agente y
-admin), `REQUIERE_API_KEY=false` en local; rate limit GCRA en Postgres; página Eventos;
-ver `docs/fase-10-integraciones.md`). Fase 9: servidor MCP (`docs/fase-9-mcp.md`).
-Siguiente: fase 11 (deploy).
+Fase 11 terminada (listo para producción, **sin deploy público**: imágenes multi-stage sin root
+con HEALTHCHECK y apagado ordenado; `docker-compose.prod.yml` con Caddy HTTPS como única entrada,
+basic_auth en la interfaz, headers de seguridad, Postgres en red interna, contenedores de solo
+lectura y logs JSON con trace id; `scripts.respaldo`/`restaurar`/`verificar_prod`; workflow
+Imágenes publica en GHCR con tag del SHA y Trivy; Terraform de AWS con OIDC validado, no
+aplicado; `deploy.yml` NO PROBADO; ver `docs/fase-11-produccion.md` y `docs/operacion.md`).
+Fase 10: integraciones (`docs/fase-10-integraciones.md`). Siguiente: fase 12 (mantenimiento
+predictivo).

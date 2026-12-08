@@ -123,6 +123,12 @@ Ojo: las medias absolutas de temperatura pesan mucho en parte porque identifican
 temporada (cada tipo tiene su temperatura base), no solo porque "suba la temperatura". Es una
 limitación conocida; la versión 2 debería normalizar cada sensor contra el propio equipo.
 
+**Qué domina.** Sumando las 12 variables más importantes, las de **sensores** explican 0.265
+de caída del PR-AUC y las de **historial** (días desde correctiva o preventiva, correctivas en
+90 días) 0.072. Es decir: en este modelo dominan los sensores, pero sobre todo la temperatura
+*absoluta*, que en parte es identidad del equipo y temporada más que desgaste. Lo que sí es
+señal de desgaste (pendientes de presión y temperatura, vibración de la semana) pesa menos.
+
 ## Factores por equipo
 
 La página y la herramienta muestran hasta 3 frases por equipo, en lenguaje de técnico: qué está
@@ -130,6 +136,14 @@ La página y la herramienta muestran hasta 3 frases por equipo, en lenguaje de t
 promedio, tendencia de la semana, días sin correctiva contra el intervalo típico entre sus
 correctivas, preventiva atrasada, correctivas recientes). **No** son la explicación interna del
 modelo (para eso habría que abrir los árboles). Si nada destaca, se dice tal cual.
+
+Desde la fase 13 un sensor solo se menciona si se mueve **en la dirección que indica desgaste**
+(vibración, temperatura y corriente al subir; presión en las dos direcciones) y pasa **dos
+umbrales**: al menos 5 % contra su promedio de 30 días (o 5 % por semana de pendiente) y al
+menos 1.5 desviaciones estándar de su propio historial (`sensor_factors` en
+`app/predictive/predict.py`). Antes salían frases como "vibración 4 % abajo", que no ayudan a
+nadie. Con estos umbrales, al 2026-11-30 ningún sensor destaca en los equipos de arriba del
+ranking y sus factores salen del historial (días sin correctiva contra su intervalo típico).
 
 ## Seguridad y operación
 
@@ -157,6 +171,11 @@ modelo (para eso habría que abrir los árboles). Si nada destaca, se dice tal c
 - Temperatura absoluta como variable fuerte (ver importancias).
 - El grafo v2 todavía no usa el riesgo (pendiente).
 - Una sola fecha de corte (el último día con datos); no hay predicción "en vivo".
+- Dos fechas que no hay que confundir: la **fecha de corte de la predicción es 2026-11-30**
+  (el último día con lecturas; es la que muestran `/riesgo`, la API y la herramienta) y el
+  **último día con etiqueta completa es 2026-11-16** (después faltan los 14 días que la
+  etiqueta necesita, así que la prueba termina ahí). El 2026-11-26 que se mencionó al cerrar la
+  fase 12 no aparece en ningún archivo ni resultado: fue un error del resumen.
 
 ## Cómo reproducirlo
 

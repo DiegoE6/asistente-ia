@@ -22,6 +22,20 @@ export function LevelBadge({ level }: { level: RiskLevel }) {
   );
 }
 
+/** Leyenda de las marcas del medidor (fase 13): la misma raya, con su umbral. */
+export function MeterLegend({ thresholds }: { thresholds: { medio: number; alto: number } }) {
+  return (
+    <span className="flex items-center gap-3 text-[11px] font-normal text-muted">
+      {(["medio", "alto"] as const).map((name) => (
+        <span key={name} className="flex items-center gap-1">
+          <span aria-hidden className="inline-block h-3 w-px bg-text-2/70" />
+          {name} ≥ {formatPercent(thresholds[name])}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 /** Medidor horizontal 0–100 % con las marcas de los umbrales de nivel (medio y alto). */
 export function RiskMeter({
   probability,

@@ -8,7 +8,7 @@ import { formatDay, formatInt, formatPercent } from "@/lib/format";
 import type { MetricInterval, RiskLevel, RiskReport } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
 
-import { LevelBadge, RiskMeter } from "./risk-parts";
+import { LevelBadge, MeterLegend, RiskMeter } from "./risk-parts";
 
 type Filter = "todos" | Exclude<RiskLevel, "bajo">;
 const FILTERS: { value: Filter; label: string }[] = [
@@ -52,7 +52,10 @@ function RankingTable({ report, filter }: { report: RiskReport; filter: Filter }
             <th scope="col" className="w-10 px-3 py-2 text-right font-medium">#</th>
             <th scope="col" className="px-3 py-2 font-medium">Equipo</th>
             <th scope="col" className="px-3 py-2 font-medium">Criticidad</th>
-            <th scope="col" className="px-3 py-2 font-medium">Probabilidad · {report.horizonte_dias} días</th>
+            <th scope="col" className="px-3 py-2 font-medium">
+              <span className="block">Probabilidad · {report.horizonte_dias} días</span>
+              <MeterLegend thresholds={thresholds} />
+            </th>
             <th scope="col" className="px-3 py-2 font-medium">Nivel</th>
             <th scope="col" className="px-3 py-2 font-medium">Fuera de lo normal (contra su propio historial)</th>
           </tr>

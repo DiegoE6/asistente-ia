@@ -7,6 +7,7 @@ import sqlite3
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import pytest
 from sklearn.dummy import DummyClassifier
 
@@ -18,6 +19,7 @@ from app.predictive.evaluation import (
     threshold_for_precision,
     threshold_for_recall,
 )
+from app.predictive.features import SENSORS
 from app.predictive.model import (
     LoadedModel,
     ModelIntegrityError,
@@ -31,6 +33,7 @@ from app.predictive.predict import (
     _cached_report,
     assess,
     level_for,
+    sensor_factors,
 )
 
 PLANT = Path("data/ejemplo/planta.sqlite")
@@ -188,3 +191,32 @@ def test_tampered_repo_model_makes_risk_unavailable(tmp_path, monkeypatch):
             assess(copy, timeout_s=60)
     finally:
         model_module.get_model.cache_clear()
+
+
+def _history(today: dict[str, float]) -> pd.DataFrame:
+    """60 días casi constantes de cada variable de sensor y, al final, los valores de hoy."""
+    rng = np.random.default_rng(0)
+    columns = [f"{s}_{k}" for s in SENSORS for k in ("razon", "pend7")]
+    frame = pd.DataFrame(rng.normal(0, 0.01, (60, len(columns))), columns=columns)
+    last = {c: 0.0 for c in columns} | today
+    return pd.concat([frame, pd.DataFrame([last])], ignore_index=True)
+
+
+def test_sensor_factors_are_directional_with_minimum_change():
+    # Fase 13: bajar vibración, temperatura o corriente no es señal de falla; la presión sí
+    # cuenta en las dos direcciones; y un cambio menor a 5 % no se reporta aunque sea raro.
+    history = _history(
+        {
+            "vibracion_mm_s_razon": -0.20,
+            "temperatura_c_razon": 0.12,
+            "presion_bar_razon": -0.15,
+            "corriente_a_razon": 0.04,
+            "corriente_a_pend7": 0.02,  # 14 % por semana: sí
+        }
+    )
+    texts = [text for _, text in sensor_factors(history)]
+    assert texts == [
+        "temperatura 12 % arriba de su promedio de 30 días",
+        "corriente subiendo 14 % en la última semana",
+        "presión 15 % abajo de su promedio de 30 días",
+    ]

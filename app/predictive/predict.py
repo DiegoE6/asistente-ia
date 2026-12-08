@@ -97,25 +97,47 @@ def _standard(history: pd.Series, value: float) -> float:
     return float((value - clean.median()) / clean.std())
 
 
-def factors_for(history: pd.DataFrame, data: PlantData, codigo: str, cutoff: int) -> list[str]:
-    """Los 2-3 factores más fuera de lo normal hoy para este equipo, contra su propio historial
-    (`history`: sus filas de variables hasta el día de corte; la última es hoy)."""
+# Fase 13: solo lo que en estos equipos indica desgaste. Vibración, temperatura y corriente
+# cuentan al subir (bajar no es señal de falla); la presión, en las dos direcciones.
+BOTH_DIRECTIONS = {"presion_bar"}
+MIN_CHANGE = 0.05  # 5 % contra su promedio de 30 días, o 5 % por semana de pendiente
+MIN_SCORE = 1.5  # y 1.5 desviaciones estándar de su propio historial
+
+
+def _unusual(score: float, change: float, both: bool) -> bool:
+    """Pasa los dos umbrales. Si el sensor solo cuenta al subir, un valor negativo no pasa."""
+    if both:
+        score, change = abs(score), abs(change)
+    return score >= MIN_SCORE and change >= MIN_CHANGE
+
+
+def sensor_factors(history: pd.DataFrame) -> list[tuple[float, str]]:
+    """Sensores fuera de lo normal hoy (la última fila), con su puntaje para ordenarlos."""
     row = history.iloc[-1]
     found: list[tuple[float, str]] = []
     for sensor in SENSORS:
         label = SENSOR_LABELS[sensor]
-        pct = row.get(f"{sensor}_razon")
-        score = abs(_standard(history[f"{sensor}_razon"], pct))
-        if score >= 1.0 and abs(pct) >= 0.03:
+        both = sensor in BOTH_DIRECTIONS
+        pct = float(row.get(f"{sensor}_razon", np.nan))
+        score = _standard(history[f"{sensor}_razon"], pct)
+        if _unusual(score, pct, both):
             direction = "arriba" if pct > 0 else "abajo"
-            found.append(
-                (score, f"{label} {abs(pct) * 100:.0f} % {direction} de su promedio de 30 días")
-            )
-        slope = row.get(f"{sensor}_pend7")
-        score = abs(_standard(history[f"{sensor}_pend7"], slope))
-        if score >= 1.5 and abs(slope) * 7 >= 0.03:
+            text = f"{label} {abs(pct) * 100:.0f} % {direction} de su promedio de 30 días"
+            found.append((abs(score), text))
+        slope = float(row.get(f"{sensor}_pend7", np.nan))
+        score = _standard(history[f"{sensor}_pend7"], slope)
+        if _unusual(score, slope * 7, both):
             verb = "subiendo" if slope > 0 else "bajando"
-            found.append((score, f"{label} {verb} {abs(slope) * 700:.0f} % en la última semana"))
+            text = f"{label} {verb} {abs(slope) * 700:.0f} % en la última semana"
+            found.append((abs(score), text))
+    return found
+
+
+def factors_for(history: pd.DataFrame, data: PlantData, codigo: str, cutoff: int) -> list[str]:
+    """Los 2-3 factores más fuera de lo normal hoy para este equipo, contra su propio historial
+    (`history`: sus filas de variables hasta el día de corte; la última es hoy)."""
+    row = history.iloc[-1]
+    found = sensor_factors(history)
 
     orders = data.ordenes
     orders = orders[(orders["equipo"] == codigo) & (orders["dia_apertura"] <= cutoff)]

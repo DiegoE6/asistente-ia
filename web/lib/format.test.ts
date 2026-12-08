@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { citationNumber, linkCitations } from "./citations";
-import { formatBytes, formatCell, formatReadings, formatUntil, formatUsd } from "./format";
+import { formatBytes, formatCell, formatDay, formatPercent, formatReadings, formatUntil, formatUsd } from "./format";
 import { photoForManual, photoForType } from "./labels";
 
 describe("linkCitations", () => {
@@ -57,5 +57,14 @@ describe("lecturas y próximo intento", () => {
     expect(formatUntil("2026-12-07T16:00:30Z", now)).toBe("en 30 s");
     expect(formatUntil("2026-12-07T16:03:10Z", now)).toBe("en 4 min");
     expect(formatUntil("2026-12-07T15:59:00Z", now)).toBe("ya");
+  });
+});
+
+describe("riesgo", () => {
+  it("probabilidad como porcentaje y fecha de corte sin zona horaria", () => {
+    expect(formatPercent(0.597)).toBe("60 %");
+    expect(formatPercent(0)).toBe("0 %");
+    expect(formatDay("2026-11-30")).toBe("30 nov 2026");
+    expect(formatDay("2026-01-01")).toBe("1 ene 2026");
   });
 });

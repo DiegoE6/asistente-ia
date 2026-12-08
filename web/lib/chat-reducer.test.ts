@@ -67,6 +67,37 @@ describe("v1", () => {
   });
 });
 
+describe("riesgo (fase 12)", () => {
+  it("el evento riesgo queda como fuente del turno", () => {
+    const estimate = {
+      modelo: "gradient_boosting",
+      version: "riesgo_v1",
+      fecha_corte: "2026-11-30",
+      horizonte_dias: 14,
+      aviso: "Estimación con datos SIMULADOS.",
+      equipos: [{ equipo: "EX-04", nombre: "Extrusora 4", probabilidad: 0.6, nivel: "alto" as const, factores: ["85 días sin correctiva"] }],
+    };
+    const state = run(ask("v1", "¿qué equipo reviso primero?"), [
+      { event: "herramienta", data: { id: "r", nombre: "riesgo_de_falla", entrada: {} } },
+      { event: "resultado", data: { id: "r", nombre: "riesgo_de_falla", resumen: "ranking: EX-04 alto", error: false } },
+      { event: "riesgo", data: estimate },
+    ]);
+    expect(state.turns[0].risks).toEqual([estimate]);
+    expect(state.turns[0].sqls).toEqual([]);
+  });
+
+  it("los turnos reabiertos no traen riesgo", () => {
+    const state = chatReducer(initialChat(), {
+      type: "load",
+      conversationId: "c1",
+      version: "v1",
+      sourceId: null,
+      turns: [{ pregunta: "hola", respuesta: "hola", uso: { tokens_entrada: 1, tokens_salida: 1, costo_usd: 0 }, creado_en: null }],
+    });
+    expect(state.turns[0].risks).toEqual([]);
+  });
+});
+
 describe("v2", () => {
   it("sub-agentes en paralelo en la misma fila, herramientas dentro de su nodo y citas", () => {
     const state = run(ask("v2", "¿Qué es la E-214?"), [

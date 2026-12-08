@@ -9,6 +9,7 @@ const KNOWN_EVENTS = new Set<AgentEventName>([
   "resultado",
   "sql",
   "borrador",
+  "riesgo",
   "texto",
   "citas",
   "uso",

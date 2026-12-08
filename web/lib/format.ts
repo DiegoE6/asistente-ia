@@ -96,3 +96,15 @@ export function formatUntil(iso: string, now: Date = new Date()): string {
   if (seconds < 60) return `en ${seconds} s`;
   return `en ${Math.ceil(seconds / 60)} min`;
 }
+
+/** Probabilidad 0–1 como porcentaje entero: 0.597 → "60 %". */
+export function formatPercent(value: number): string {
+  return `${Math.round(value * 100)} %`;
+}
+
+/** "2026-11-30" → "30 nov 2026" (fecha sin hora: no se convierte de zona horaria). */
+export function formatDay(isoDate: string): string {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  const months = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+  return `${d} ${months[m - 1]} ${y}`;
+}

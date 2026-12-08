@@ -87,6 +87,7 @@ describe("agentEvents", () => {
 
   it("JSON roto se vuelve error y los eventos desconocidos se ignoran", () => {
     expect(toAgentEvent({ event: "otro", data: "{}" })).toBeNull();
+    expect(toAgentEvent({ event: "riesgo", data: '{"version":"riesgo_v1"}' })).toMatchObject({ event: "riesgo" });
     expect(toAgentEvent({ event: "sql", data: "{roto" })).toMatchObject({
       event: "error",
       data: { codigo: "evento_invalido" },

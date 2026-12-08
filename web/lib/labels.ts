@@ -67,6 +67,7 @@ const TOOL_LABELS: Record<string, string> = {
   buscar_manual: "Buscar en manuales",
   describir_historial: "Leer esquema del historial",
   consultar_historial: "Consultar historial (SQL)",
+  riesgo_de_falla: "Estimar riesgo de falla",
   crear_borrador_orden: "Crear orden en borrador",
   proponer_orden: "Proponer orden",
 };
@@ -99,3 +100,10 @@ export function agentErrorText(code: string, message: string): string {
   if (code === "clave_invalida") return "La clave de Anthropic no es válida. Revisa ANTHROPIC_API_KEY en el .env del backend.";
   return message;
 }
+
+// Riesgo de falla (fase 12)
+export const RISK_LEVEL_LABELS: Record<"bajo" | "medio" | "alto", string> = {
+  bajo: "Bajo",
+  medio: "Medio",
+  alto: "Alto",
+};

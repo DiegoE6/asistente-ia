@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, BookOpen, ClipboardList, Database, MessageSquare, Siren } from "lucide-react";
+import { Activity, BookOpen, ClipboardList, Database, Gauge, MessageSquare, Siren } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -8,6 +8,7 @@ const LINKS = [
   { href: "/", label: "Chat", icon: MessageSquare },
   { href: "/ordenes", label: "Órdenes", icon: ClipboardList },
   { href: "/eventos", label: "Eventos", icon: Siren },
+  { href: "/riesgo", label: "Riesgo", icon: Gauge },
   { href: "/manuales", label: "Manuales", icon: BookOpen },
   { href: "/fuentes", label: "Fuentes", icon: Database },
   { href: "/metricas", label: "Métricas", icon: Activity },

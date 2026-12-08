@@ -8,6 +8,7 @@ import type {
   NodeUsage,
   Proposal,
   Review,
+  RiskEstimate,
   StopReason,
   StoredTurn,
   SubAgent,
@@ -89,6 +90,8 @@ export interface Turn {
   citations: Citation[];
   rows: TraceRow[];
   sqls: SqlRun[];
+  /** Estimaciones de riesgo que usó el agente (fase 12): su fuente es modelo + fecha de corte. */
+  risks: RiskEstimate[];
   drafts: (DraftOrder & { advertencias: string[] })[];
   proposal?: Proposal;
   approval?: ApprovalStatus;
@@ -167,6 +170,7 @@ function newTurn(action: Extract<ChatAction, { type: "ask" }>, version: Version)
     citations: [],
     rows: [],
     sqls: [],
+    risks: [],
     drafts: [],
     equipmentCodes: version === "v1" ? equipmentCodesIn(action.question) : [],
   };
@@ -293,6 +297,9 @@ function applyEvent(turn: Turn, event: AgentEvent, now: number): Turn {
       return { ...turn, sqls: [...turn.sqls, run] };
     }
 
+    case "riesgo":
+      return { ...turn, risks: [...turn.risks, event.data] };
+
     case "borrador": {
       // v1: la orden en borrador. v2: la orden ya resuelta (confirmada o descartada) al reanudar.
       const drafts = [...turn.drafts.filter((d) => d.id !== event.data.id), event.data];
@@ -418,6 +425,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
             citations: [],
             rows: [],
             sqls: [],
+            risks: [],
             drafts: [],
             equipmentCodes: equipmentCodesIn(stored.pregunta),
             review: note

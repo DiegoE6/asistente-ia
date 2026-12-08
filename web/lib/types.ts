@@ -242,6 +242,71 @@ export type StopReason =
   | "max_tokens"
   | string;
 
+// Riesgo de falla (fase 12): GET /v1/riesgo y evento SSE `riesgo` del agente v1.
+export type RiskLevel = "bajo" | "medio" | "alto";
+
+export interface EquipmentRisk {
+  equipo: string;
+  nombre: string;
+  tipo?: string;
+  criticidad?: string;
+  probabilidad: number;
+  nivel: RiskLevel;
+  factores: string[];
+}
+
+/** Lo que manda el agente cuando usa riesgo_de_falla: la fuente de la estimación. */
+export interface RiskEstimate {
+  modelo: string;
+  version: string;
+  fecha_corte: string;
+  horizonte_dias: number;
+  aviso: string;
+  equipos: EquipmentRisk[];
+}
+
+export interface MetricInterval {
+  valor: number;
+  ic95: [number, number];
+}
+
+export interface MethodMetrics {
+  pr_auc: MetricInterval;
+  roc_auc: number;
+  precision_at_3: MetricInterval;
+  umbral: number;
+  precision: number;
+  recall: number;
+  brier: number | null;
+}
+
+export interface SplitInfo {
+  desde: string;
+  hasta: string;
+  filas: number;
+  positivos: number;
+  tasa_positivos: number;
+  fallas: number;
+}
+
+export interface LevelThreshold {
+  umbral: number;
+  precision_validacion: number;
+  recall_validacion: number;
+}
+
+export interface RiskReport extends RiskEstimate {
+  equipos: (EquipmentRisk & { tipo: string; criticidad: string })[];
+  metricas: {
+    pr_auc_prueba: MetricInterval;
+    precision_at_3_prueba: MetricInterval;
+    niveles: Record<"medio" | "alto", LevelThreshold>;
+    comparacion_prueba: Record<string, MethodMetrics>;
+    division: Record<"entrenamiento" | "validacion" | "prueba", SplitInfo>;
+    brier_referencia_constante: number;
+  };
+}
+
 /** Cada evento del stream, con el nombre del evento como discriminante. */
 export type AgentEvent =
   | { event: "herramienta"; data: { id: string; nombre: string; entrada: Record<string, unknown>; agente?: SubAgent } }
@@ -260,6 +325,7 @@ export type AgentEvent =
       };
     }
   | { event: "borrador"; data: DraftOrder & { advertencias: string[] } }
+  | { event: "riesgo"; data: RiskEstimate }
   | { event: "texto"; data: { texto: string } }
   | { event: "citas"; data: { citas: Citation[] } }
   | {

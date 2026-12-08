@@ -13,6 +13,7 @@ import type { Citation, NodeUsage } from "@/lib/types";
 import { AnswerMarkdown } from "./answer-markdown";
 import { EquipmentChip } from "./equipment-chip";
 import { FeedbackButtons } from "./feedback-buttons";
+import { RiskBlock } from "./risk-block";
 import { SqlBlock } from "./sql-block";
 import { TraceConsole } from "./trace-console";
 
@@ -119,6 +120,10 @@ export function TurnView({
 
         {turn.sqls.map((run) => (
           <SqlBlock key={run.id} run={run} />
+        ))}
+
+        {turn.risks.map((estimate, i) => (
+          <RiskBlock key={`riesgo-${i}`} estimate={estimate} />
         ))}
 
         {(turn.text || streaming) && (

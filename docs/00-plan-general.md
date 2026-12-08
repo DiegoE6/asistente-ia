@@ -53,13 +53,26 @@ Cada fase cubre conceptos que piden las vacantes (columna "Cubre").
 | 4 | ✅ Agente con herramientas | Tool calling con el SDK de Anthropic: `buscar_manual`, `consultar_historial` (text-to-SQL solo lectura), `crear_borrador_orden` con confirmación humana; guardrails y defensa contra prompt injection (texto malicioso dentro de un manual o una pregunta); memoria de conversación | Agentes, function calling, guardrails, seguridad de LLMs, human-in-the-loop, contexto y memoria |
 | 5 | ✅ Multi-agente | Grafo con LangGraph en `/v2/agente`: router con salida estructurada, sub-agentes del manual y del historial en paralelo, síntesis con cita, agente de órdenes con aprobación humana (`interrupt` + checkpointer en Postgres), presupuesto por pregunta y revisión de salida en código | LangGraph/LangChain, multi-agent orchestration |
 | 6 | ✅ Frontend | App en Next.js (`web/`): chat con el agente v1/v2 en streaming, recorrido de herramientas y nodos, citas que abren la página del manual, aprobación de órdenes, bandeja de órdenes, fuentes y manuales; pensada también para celular | Full stack, React/Next.js, UX de IA |
-| 7 | ✅ Evals | Golden dataset de preguntas con respuesta esperada; recall de RAG, exactitud de SQL, herramienta correcta, LLM-as-judge calibrado, tasa de falsas alarmas; set de red teaming (jailbreaks, intentos de modificar datos); umbrales de regresión | Evals, regression testing, golden datasets, red teaming |
-| 8 | Observabilidad y costo | Trazas por petición (OpenTelemetry + Phoenix en Docker; ✅ ver `docs/fase-8-observabilidad.md`), tokens, costo, latencia, feedback 👍👎, prompt caching, inference routing (Haiku para lo simple, Sonnet para lo complejo), audit trail de cada acción | Tracing, monitoring, LLMOps, optimización de costo y latencia |
+| 7 | ✅ Evals | Golden dataset de preguntas con respuesta esperada; recall de RAG, exactitud de SQL, herramienta correcta, LLM-as-judge (calibración provisional: sin calificación humana independiente), tasa de falsas alarmas; set de red teaming (jailbreaks, intentos de modificar datos); umbrales de regresión | Evals, regression testing, golden datasets, red teaming |
+| 8 | ✅ Observabilidad y costo | Trazas por petición (OpenTelemetry + Phoenix en Docker; ✅ ver `docs/fase-8-observabilidad.md`), tokens, costo, latencia, feedback 👍👎, prompt caching, inference routing (Haiku para lo simple, Sonnet para lo complejo), audit trail de cada acción | Tracing, monitoring, LLMOps, optimización de costo y latencia |
 | 9 | ✅ Servidor MCP | Servidor MCP de solo lectura (`python -m app.mcp`, stdio; HTTP opcional en `/mcp` con token): tools `buscar_manual`, `describir_historial`, `consultar_historial` y `listar_equipos`, páginas de manual y catálogo de alarmas como resources, prompt `diagnosticar_alarma`; para Claude Code y Claude Desktop (ver `docs/fase-9-mcp.md`) | MCP |
 | 10 | ✅ Integraciones | Webhook `/v1/webhooks/alarmas` con firma HMAC, ventana anti-reenvío e idempotencia; el agente v1 diagnostica y el código crea el borrador (anti-ruido, presupuesto y tope diario); webhook saliente firmado con reintentos y dead letter; API keys hasheadas con permisos, rate limit GCRA en Postgres y política de versiones; página Eventos (ver `docs/fase-10-integraciones.md`) | Webhooks, API design, auth, rate limits |
 | 11 | ✅ Listo para producción | Sin deploy público (decisión de costo y seguridad): imágenes de producción, `docker-compose.prod.yml` con HTTPS y candados probado en local, CI/CD a GitHub Container Registry, Terraform para AWS con OIDC validado pero no aplicado, respaldos y runbook | DevOps, Docker, CI/CD, IaC, seguridad |
 | 12 | ✅ Mantenimiento predictivo | Lecturas de sensores simuladas y reproducibles; modelo de riesgo a 14 días con Pandas y Scikit-learn (división por tiempo, prueba anti-fuga, líneas base, IC por bootstrap, carga segura); herramienta `riesgo_de_falla` en el agente v1 y el MCP, `GET /v1/riesgo` y página `/riesgo`; model card en `docs/modelo-riesgo.md` | ML clásico, Pandas, NumPy, Scikit-learn |
-| 13 | Portafolio | README en inglés y español, diagrama, resultados de evals, video demo y documento de IA responsable (limitaciones conocidas) | Documentación, responsible AI |
+| 13 | ✅ Portafolio | README en inglés y español con resultados medidos y enlazados, diagrama, guion del video demo probado, IA responsable (`docs/ia-responsable.md`) y arreglo de una regresión de citas que detectaron las evals (ver `docs/fase-13-portafolio.md`) | Documentación, responsible AI |
+
+## Siguientes pasos
+
+Las 13 fases están terminadas. Lo que sigue, en orden de valor:
+
+1. **Grabar el video** con `docs/demo.md` y poner el enlace en los dos README.
+2. **Calibrar al juez con una persona** (`evals/calibracion.md`) para que su umbral deje de ser
+   provisional.
+3. **Riesgo v2:** normalizar cada sensor contra su propio equipo (la temperatura absoluta hoy
+   pesa por identidad y temporada), usarlo también en el grafo v2 y medir con más historia.
+4. **Citas:** las fallas que quedan son "recuperó la página y citó otra" (Haiku); medir si una
+   instrucción en el prompt o Sonnet en la síntesis las quita sin subir mucho el costo.
+5. **Deploy público** cuando haya presupuesto: aplicar el Terraform y probar `deploy.yml`.
 
 Extras opcionales (deseables en varias vacantes de EE. UU.):
 

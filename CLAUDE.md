@@ -104,7 +104,7 @@ evals/             golden dataset (casos.jsonl), umbrales, calibración del juez
                    resultados crudos y caché en evals/resultados/ (fuera de git)
 data/ejemplo/      planta.sqlite y manuales de ejemplo (sí van al repo)
 tests/             pytest, un archivo por router o módulo
-docs/              plan general y una nota por fase
+docs/              plan general, una nota por fase, model card, IA responsable y guion del demo
 ```
 
 ## Comandos
@@ -140,6 +140,17 @@ uv run python -m scripts.restaurar respaldos/<carpeta> --borrar-al-final   # pru
 
 ## Estado actual
 
+Las 13 fases están terminadas. Fase 13 (`docs/fase-13-portafolio.md`):
+- `README.md` (inglés) y `README.es.md`, con resultados medidos y enlazados. La referencia es
+  `evals/reportes/2026-12-08-v1-haiku-fase-13.md`.
+- `docs/ia-responsable.md` y `docs/responsible-ai.md`; guion del video en `docs/demo.md` (falta
+  grabarlo y poner `VIDEO_URL`); licencia MIT.
+- `buscar_manual` filtra solo por el modelo de un código de alarma y lo avisa con el evento
+  `filtro_manual`. Arregla una regresión de citas de la fase 8.
+- La API rechaza un `tool_result` que mezcle bloques `text` y `search_result`.
+- Los factores de riesgo tienen dirección y umbral mínimo (`sensor_factors`).
+- `tests/test_docs_links.py` revisa los enlaces relativos de los `.md`.
+Siguientes pasos: `docs/00-plan-general.md`.
 Fase 12 terminada (mantenimiento predictivo con datos **SIMULADOS**: `lecturas_sensores` en la
 planta de ejemplo con `scripts.generar_sensores_ejemplo`; modelo `riesgo_v1` con
 `scripts.entrenar_riesgo` y model card en `docs/modelo-riesgo.md`; herramienta `riesgo_de_falla`
